@@ -7,49 +7,39 @@
 
 ## Estado actual
 
-- **Fecha:** 2026-12-17 (jueves) · **al cerrar jornada**
-- **Sesión:** S01 · Proyecto montado + escena + captura → **✅ terminada**
-  (hecha un día antes de lo previsto)
-- **Siguiente sesión:** **S02 · Blockout del nivel 1 (templo)**
-  (sábado 19-12, ver `plan-2027-01-07.md`)
+- **Fecha:** 2026-12-18 (viernes) · **al cerrar jornada**
+- **Sesión:** S02 · Blockout del nivel 1 (templo) → **✅ terminada**
+  (adelantada un día: la planificada era sáb 19-12)
+- **Siguiente sesión:** **S03 · Personaje, controles y cámara dual**
+  (dom 20-12, ver `plan-2027-01-07.md`)
 - **Diseño:** `diseno.md` **APROBADO** por el usuario (2026-12-16).
 - **Decisiones abiertas (no bloquean):** D001 (nombre), D002 (modo),
   D006 (estatuas), D007 (cooperación), D008 (táctil), D009 (red),
-  D011 (cámara/texturas por jugador).
-- **Ampliación de la tarde (misma jornada):** investigación para la S02
-  (`referencias-s02.md`), **lluvia de ideas** del usuario
-  (`lluvia-ideas-nivel-1.md`), vídeos del profe (`videos-curso.md`),
-  guía del juego 3D (`guia-curso-juego-3d.md`) y **cinco decisiones
-  nuevas D016-D020** (temática, lobby/paintball, dificultad, espera,
-  obstáculos tramos 1-2) con ADR-0006 a ADR-0010 — **aprobadas por el
-  usuario hoy**. Lluvia de obstáculos en `lluvia-obstaculos-nivel-1.md`.
-- **Aviso del usuario (2026-12-17):** el lunes 22-12 podrá configurar
-  **git** y un **segundo OpenCode de ayuda en el trabajo**; a partir de
-  ahí se trabajará con git (los commits los sigue haciendo el usuario —
-  norma AGENTS §10.9). **Hasta el lunes: sin git, igual que ahora.**
-  Si llega esa ayuda, valorar cómo repartir tareas sin pisarnos
-  (revisar este fichero antes de empezar).
+  D011 (cámara/texturas por jugador), **D022** (mapa como datos,
+  `Propuesta` → necesita aprobación del usuario).
+- **git en marcha (2026-12-18):** repo público `JuanMTF/escape-rush`,
+  rama `main`. Flujo acordado y anotado como **D021/ADR-0011**: el agente
+  propone el commit (mensaje + ficheros) y el usuario lo revisa y aprueba
+  antes de hacer commit/push. **Nada se sube sin su aprobación.**
+- **Aviso del usuario (2026-12-17):** el lunes 22-12 podrá configurar un
+  **segundo OpenCode de ayuda en el trabajo**; revisar este fichero antes
+  de empezar para no pisarnos.
 - **Primer día con código:** los cuatro checks en verde
   (`typecheck`, `pruebas`, `build`, `captura` **mirada**).
-- **Mejoras de la tarde (D015, ADR-0005):** ESLint + Prettier como checks,
-  TypeScript 6.0.3, `noUncheckedIndexedAccess`, captura por señal de
-  "listo" y dos arreglos del bucle (MDN). Todo verificado en verde.
-- **Ficheros tocados hoy:** `package.json`, `tsconfig.json`,
-  `vite.config.ts`, `index.html`, `src/{config,main}.ts`,
-  `src/escena/{escena,bucle}.ts`, `src/partida/logica.ts`,
-  `pruebas/logica.test.ts`, `herramientas/captura.mjs`,
-  `eslint.config.mjs`, `.prettierrc`, `.prettierignore`,
-  `docs/sesiones/sesion-01-*.md`, `docs/adr/0005-*`, `docs/decisiones.md`,
-  `docs/progreso.md`, `AGENTS.md` (comandos nuevos + formato de Prettier),
-  `docs/referencias-s02.md` (investigación de la S02) y
-  `docs/sesiones/sesion-02-*.md` (enlace a referencias),
-  `docs/lluvia-ideas-nivel-1.md` (ideas de diseño),
-  `docs/videos-curso.md` (los 15 vídeos del profe + aprendizajes),
-  `docs/guia-curso-juego-3d.md` (las 4 sesiones de la guía del juego 3D y
-  su correspondencia con nuestro plan), `docs/adr/0006-*` a `0010-*`
-  (D016-D020), `docs/sesiones/sesion-02-*.md` (decisiones marcadas) y
-  `docs/lluvia-obstaculos-nivel-1.md` (investigación y lluvia de
-  obstáculos del nivel 1).
+- **S02 (2026-12-18):** módulo `src/mapa/` completo (datos → validación →
+  cargador), nivel 1 blockout de ~190 m con lobby-mercado, tramos 1-2,
+  sala del puzle y meta provisional; cámara de vuelo libre; **35 pruebas**
+  (24 nuevas, incluidas las de escala del jugador); ADR-0011 y ADR-0012.
+- **Ficheros tocados hoy (S02):** `src/config.ts`, `src/main.ts`,
+  `src/escena/{escena,camara-vuelo}.ts`, `src/ui/ayuda-vuelo.ts`
+  (nuevo), `src/mapa/{tipos,trayectorias,auxiliares,validacion,paleta,
+  nivel-1,cargador,marcadores}.ts` (nuevos), `index.html` (rótulo de
+  ayuda), `pruebas/{nivel-1,trayectorias,logica}.test.ts`,
+  `capturas/captura.png`, `docs/decisiones.md` (D021-D022),
+  `docs/adr/0011-*` y `0012-*` (nuevos),
+  `docs/sesiones/sesion-02-*.md`, `docs/progreso.md`,
+  `docs/prompts.md`; borrado `docs/Nuevo Documento de texto.txt` (vacío,
+  se coló en el commit inicial).
 
 ## Estado de las sesiones
 
@@ -57,7 +47,7 @@
 |---|---|---|
 | S00 | Cierre de alcance y docs | ✅ |
 | S01 | Proyecto montado + escena + captura | ✅ |
-| S02 | Blockout del nivel 1 (templo) | ⬜ pendiente |
+| S02 | Blockout del nivel 1 (templo) | ✅ |
 | S03 | Personaje, controles, cámara dual | ⬜ pendiente |
 | S04 | Físicas (Rapier) | ⬜ pendiente |
 | S05 | Reglas + pruebas Vitest | ⬜ pendiente |
@@ -90,28 +80,33 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
 
 ## Check de cierre de jornada (antes de "buenas noches")
 
-- [x] La sesión actual está marcada en su checklist (`sesiones/`) → S01 ✅.
-- [x] `npm run typecheck` pasa → **verde** (detectó 1 import sin usar en
-      `bucle.ts`; corregido y repetido en verde).
-- [x] `npm run pruebas` pasa → **verde**: 4 pruebas (`pruebas/logica.test.ts`).
+- [x] La sesión actual está marcada en su checklist (`sesiones/`) → S02 ✅.
+- [x] `npm run typecheck` pasa → **verde**.
+- [x] `npm run pruebas` pasa → **verde**: 35 pruebas (4 de la S01 + 24
+      nuevas de trayectorias, validación del nivel y escala + 7 de
+      configuración/lógica).
 - [x] `npm run build` pasa → **verde** (aviso de tamaño de chunk por
       three.js, pendiente de mirar en S14).
-- [x] `npm run captura` **mirada** → **verde**: cielo, suelo, disco de salida
-      y sombras visibles, sin errores en consola (2.ª captura tras arreglar
-      el 404 del favicon; 3.ª tras la mejora D015, por señal de "listo").
+- [x] `npm run captura` **mirada** → **verde**: recorrido completo con
+      salida (disco amarillo + figura magenta de escala) y meta (disco
+      blanco) y sala (violeta) al fondo, pirámide a la derecha, sin
+      errores en consola. Varias iteraciones de cámara hasta que se leyó
+      bien la escala del jugador.
 - [x] `npm run lint` pasa → **verde** (ESLint + typescript-eslint, D015).
 - [x] `npm run format:check` pasa → **verde** (Prettier, D015).
 - [x] Sin `any`, sin `@ts-ignore`, sin logs, sin código duplicado →
       `typecheck` estricto en verde y código revisado.
 - [x] `docs/progreso.md` refleja el estado real de hoy.
 - [x] Si algo quedó pendiente: está escrito **qué falta y el siguiente
-      paso exacto**, y se avisa al usuario → S02 (esquema a mano + blockout
-      del templo) + decisiones D001-D011 abiertas.
-- [x] Decisiones nuevas → `decisiones.md` + ADR → **D015** (herramientas de
-      calidad) con su ADR-0005, añadida al cerrar la jornada.
-- [x] Decisiones de la tarde → **D016-D020** (temática, lobby/paintball,
-      dificultad, espera, obstáculos tramos 1-2) con ADR-0006 a ADR-0010,
-      aprobadas por el usuario y reflejadas en `decisiones.md` y en la S02.
+      paso exacto**, y se avisa al usuario → **D022 en estado Propuesta
+      (falta su aprobación)**; recorrido a mano pendiente; tramos 3-4 y
+      agua (D005) para S09-S12.
+- [x] Decisiones nuevas → `decisiones.md` + ADR → **D021** (commits
+      revisados por el usuario, ADR-0011, **aprobada**) y **D022** (mapa
+      como datos con validación y figuras de escala, ADR-0012,
+      **Propuesta**).
+- [x] Fichero colado borrado → `docs/Nuevo Documento de texto.txt`
+      (vacío, 0 líneas) eliminado.
 
 > **A partir de hoy las cuatro casillas de checks son obligatorias** en cada
 > cierre (typecheck, pruebas, build, captura).
@@ -141,5 +136,25 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
 - **Pendiente:** ninguna de la sesión. Decisiones abiertas D001, D002,
   D006-D009, D011 (no bloquean). Rapier instalado sin usar (S04).
 - **Próxima sesión:** S02 — esquema a mano y blockout del nivel 1 (templo).
+
+### S02 · 2026-12-18 · Blockout del nivel 1 (templo) — ✅
+- **Hecho:** módulo `src/mapa/` en capas (tipos/trayectorias/auxiliares/
+  paleta puros → `nivel-1.ts` solo datos → `validacion.ts` → `cargador.ts`
+  + `marcadores.ts`); nivel 1 blockout de ~190 m (lobby-mercado con pilono
+  y 6 puestos, tramo 1 con ropa/caídas/animal, tramo 2 con piedras/losa/
+  manadas, sala con 3 pedestales, meta provisional, pirámide maya);
+  cámara de vuelo libre + rótulo de ayuda; `config.ts` ampliado y
+  `escena.ts` parametrizado por el centro de sombra del nivel.
+- **Checks:** `typecheck` ✅ · `pruebas` ✅ (35) · `build` ✅ ·
+  `lint` ✅ · `format` ✅ · `captura` ✅ **mirada**.
+- **Arreglos que salieron de verificar:** validación rechazaba el campo
+  `movimiento` de los obstáculos; ciclo de caída que no cerraba por coma
+  flotante; ropa tendida infranqueable (12 m a 2 m de alto) → 7 m con
+  carril de 4 m y cinta a 1,4 m; pilono flotando sobre el hueco → z=−10;
+  animales reposando dentro de los muros → recorrido recortado.
+- **Pendiente:** **D022 en `Propuesta`** (aprueba el usuario para
+  pasarla a `Aprobada`); recorrido a mano en el navegador; tramos 3-4 y
+  agua (D005) para S09-S12.
+- **Próxima sesión:** S03 — personaje, controles y cámara dual (dom 20-12).
 
 *(Irá copiando aquí un resumen por sesión: hecho, pendiente, pruebas.)*

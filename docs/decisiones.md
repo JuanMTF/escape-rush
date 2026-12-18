@@ -30,6 +30,8 @@
 | D018 | Dificultad | **Híbrida**: progresión fija por tramos ahora; rating individual tipo Elo experimental en S15+ solo para pistas invisibles | **Aprobada** 2026-12-17 | [ADR-0008](adr/0008-dificultad-hibrida.md) |
 | D019 | Espera de salida | Red: botón "¡LISTO!"; individual: cuenta atrás aleatoria 40-60 s con botón de listo para adelantarla | **Aprobada** 2026-12-17 | [ADR-0009](adr/0009-espera-listo-y-cuenta-atras.md) |
 | D020 | Obstáculos nivel 1 | **Tramos 1 y 2** aprobados para el blockout S02: (1) ropa con viento + caídas con sombra + animal; (2) piedras + losa resbaladiza + manada. Tramos 3-4 se deciden al construirlos | **Aprobada** 2026-12-17 | [ADR-0010](adr/0010-obstaculos-tramos-1-y-2.md) |
+| D021 | Commits | El agente **propone** el commit (mensaje + ficheros) y el usuario lo **revisa y aprueba** antes de hacer commit/push: sin aprobación, no se sube nada | **Aprobada** 2026-12-18 | [ADR-0011](adr/0011-commits-revisados-por-usuario.md) |
+| D022 | Mapa como datos | Módulo `mapa/` en capas (tipos/trayectorias/auxiliares puros → `nivel-1.ts` solo datos → `cargador.ts` único que dibuja) con `validarNivel()` (sin agujeros) y **figuras de escala** de 1,7 m contra `CONFIG` | **Aprobada** 2026-12-18 | [ADR-0012](adr/0012-mapa-datos-con-validacion.md) |
 
 ---
 

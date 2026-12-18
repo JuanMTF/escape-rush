@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config';
+// Solo se importa el tipo: escena.ts no necesita saber qué contiene el
+// nivel, solo que hay un punto con x, y e z.
+import type { Punto3 } from '../mapa/tipos';
 
 /** Lo mínimo que necesita el resto del juego para dibujar. */
 export interface EscenaJuego {
@@ -9,10 +12,19 @@ export interface EscenaJuego {
 }
 
 /**
- * Monta la escena base: renderer, cámara, luces, suelo y punto de inicio.
+ * Monta la escena base: renderer, cámara, luces y el sol con sus sombras.
  * Dibuja solo; no decide nada de reglas (AGENTS.md §4).
+ *
+ * El suelo, los muros y los obstáculos NO se crean aquí: los aporta el
+ * nivel con `construirNivel()`. Esto es lo que permite que el motor no
+ * sepa nada del templo y que el nivel 2 sea solo otro fichero de datos.
+ *
+ * @param centroSombra punto alrededor del cual se encuadran las sombras
  */
-export function crearEscena(contenedor: HTMLElement): EscenaJuego {
+export function crearEscena(
+  contenedor: HTMLElement,
+  centroSombra: Punto3,
+): EscenaJuego {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(contenedor.clientWidth, contenedor.clientHeight);
@@ -23,28 +35,39 @@ export function crearEscena(contenedor: HTMLElement): EscenaJuego {
   const escena = new THREE.Scene();
   escena.background = new THREE.Color(CONFIG.colorCielo);
 
+  // La cámara no se sitúa aquí: cada nivel propone su propia vista
+  // (`Nivel.vista`) y es main.ts quien la coloca.
   const camara = new THREE.PerspectiveCamera(
     CONFIG.campoVision,
     contenedor.clientWidth / contenedor.clientHeight,
     0.1,
-    500,
+    CONFIG.lejaniaCamara,
   );
-  camara.position.set(0, 8, 16);
-  camara.lookAt(0, 1, 0);
 
-  // Luz solar con sombras: el encuadre de la cámara de sombras se ajusta al
-  // suelo para que no parpadeen (problema conocido en AGENTS.md §12).
+  // Luz solar con sombras. El encuadre se centra en el nivel y mide
+  // `radioSombra`: si quedara como al principio (±60 m) solo se vería
+  // sombra en una esquina del templo (problema conocido, AGENTS §12).
   const sol = new THREE.DirectionalLight(0xffffff, CONFIG.intensidadLuzSolar);
-  sol.position.set(25, 40, 15);
+  sol.position.set(
+    centroSombra.x + 90,
+    centroSombra.y + 170,
+    centroSombra.z - 70,
+  );
+  sol.target.position.set(centroSombra.x, centroSombra.y, centroSombra.z);
   sol.castShadow = true;
-  sol.shadow.mapSize.set(2048, 2048);
-  sol.shadow.camera.left = -60;
-  sol.shadow.camera.right = 60;
-  sol.shadow.camera.top = 60;
-  sol.shadow.camera.bottom = -60;
+  sol.shadow.mapSize.set(CONFIG.tamañoMapaSombra, CONFIG.tamañoMapaSombra);
+  sol.shadow.camera.left = -CONFIG.radioSombra;
+  sol.shadow.camera.right = CONFIG.radioSombra;
+  sol.shadow.camera.top = CONFIG.radioSombra;
+  sol.shadow.camera.bottom = -CONFIG.radioSombra;
   sol.shadow.camera.near = 1;
-  sol.shadow.camera.far = 120;
+  // La luz está a ~205 m del centro y el nivel ocupa ±135: con 500
+  // sobra para que nada se quede fuera del recorte.
+  sol.shadow.camera.far = 500;
   sol.shadow.bias = -0.0005;
+  // El "objetivo" de una luz direccional hay que añadirlo a la escena:
+  // three no lo añade solo y sin él la luz mira al origen.
+  escena.add(sol.target);
   escena.add(sol);
 
   const ambiente = new THREE.AmbientLight(
@@ -52,28 +75,6 @@ export function crearEscena(contenedor: HTMLElement): EscenaJuego {
     CONFIG.intensidadLuzAmbiente,
   );
   escena.add(ambiente);
-
-  // Suelo: caja de 1 m de canto clavada a ras, para recibir sombras.
-  const suelo = new THREE.Mesh(
-    new THREE.BoxGeometry(CONFIG.tamañoSuelo, 1, CONFIG.tamañoSuelo),
-    new THREE.MeshStandardMaterial({ color: 0x4f7a3a, roughness: 0.9 }),
-  );
-  suelo.position.y = -0.5;
-  suelo.receiveShadow = true;
-  escena.add(suelo);
-
-  // Punto de salida dorado: referencia visual de por dónde empieza el recorrido.
-  const salida = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.5, 1.5, 0.1, 48),
-    new THREE.MeshStandardMaterial({
-      color: 0xffd700,
-      roughness: 0.4,
-      metalness: 0.6,
-    }),
-  );
-  salida.position.y = 0.05;
-  salida.receiveShadow = true;
-  escena.add(salida);
 
   return { renderer, escena, camara };
 }

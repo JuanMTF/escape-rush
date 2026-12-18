@@ -14,7 +14,8 @@ describe('config', () => {
   it('los números principales son positivos', () => {
     expect(CONFIG.maxPasosPorFotograma).toBeGreaterThan(0);
     expect(CONFIG.gravedad).toBeLessThan(0);
-    expect(CONFIG.tamañoSuelo).toBeGreaterThan(0);
+    expect(CONFIG.lejaniaCamara).toBeGreaterThan(0);
+    expect(CONFIG.radioSombra).toBeGreaterThan(0);
   });
 });
 
