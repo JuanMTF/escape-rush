@@ -1,0 +1,10 @@
+# Documentación y material de referencia: se escriben a mano, no se formatean.
+docs
+Guias
+AGENTS.md
+# Salida de compilación y binarios.
+node_modules
+dist
+capturas
+public
+package-lock.json

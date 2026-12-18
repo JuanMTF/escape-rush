@@ -1,0 +1,25 @@
+# ── Dependencias ──────────────────────────────────────
+node_modules/
+
+# ── Compilación (se regenera con npm run build) ───────
+dist/
+*.tsbuildinfo
+
+# ── Variables de entorno y secretos (AGENTS §11) ──────
+.env
+.env.*
+!.env.example
+
+# ── Logs ──────────────────────────────────────────────
+*.log
+npm-debug.log*
+
+# ── Sistema y editores ────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# ── Capturas del navegador (Puppeteer) ────────────────
+pruebas-e2e/
