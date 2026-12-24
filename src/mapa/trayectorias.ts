@@ -82,6 +82,88 @@ function normalizar(segundos: number, ciclo: number): number {
   return ciclo - resto < 1e-9 ? 0 : resto;
 }
 
+/**
+ * Opacidad de la sombra de aviso mientras el obstáculo no cae: 0 = no se
+ * ve. Sube hasta `OPACIDAD_AVISO` a medida que la piedra baja, y ahí
+ * queda hasta el final del ciclo.
+ *
+ * @param segundos tiempo desde el inicio de la carrera
+ */
+export function avisoEn(movimiento: Movimiento, segundos: number): number {
+  if (movimiento.tipo !== 'cicloVertical') return 1;
+  const ciclo = duracionCiclo(movimiento);
+  const t = normalizar(segundos + (movimiento.desfase ?? 0), ciclo);
+  const { esperaArriba, duracionCaida } = movimiento;
+
+  // En lo alto (espera): la sombra aún no está, el suelo queda limpio.
+  if (t < esperaArriba) return 0;
+  // Cayendo: aparece poco a poco, igual que la piedra se acerca.
+  const cayendo = t - esperaArriba;
+  if (cayendo < duracionCaida) return cayendo / duracionCaida;
+  // Apoyada: sombra completa (debajo de la propia piedra).
+  return 1;
+}
+
+/**
+ * Giro de rodadura a los `segundos` del ciclo: eje horizontal perpendicular
+ * al recorrido y ángulo en radianes. Rodar sin resbalar: ángulo = metros
+ * recorridos / radio, de modo que la parte alta de la roca avanza lo mismo
+ * que el suelo por debajo (si el ángulo no acompaña, "arrastra").
+ *
+ * Petición del usuario del 2026-12-21: "las rocas que van por el suelo
+ * deben rodar, no arrastrarse". Devuelve `null` cuando el movimiento no
+ * rueda (el jabalí anda con las patas) o cuando no hay nada que rodar.
+ *
+ * @param radio distancia del centro de la roca al suelo: con ese radio el
+ *   giro la mantiene apoyada sin hundirse ni flotar.
+ */
+export function rodaduraEn(
+  movimiento: Movimiento,
+  segundos: number,
+  radio: number,
+): { eje: Punto3; angulo: number } | null {
+  if (
+    movimiento.tipo !== 'recorrido' ||
+    movimiento.rodar !== true ||
+    radio <= 0
+  ) {
+    return null;
+  }
+  const ciclo = duracionCiclo(movimiento);
+  const t = normalizar(segundos + (movimiento.desfase ?? 0), ciclo);
+  // Mismo avance que `posicionRecorrido`: durante la espera, quieta.
+  const avance = Math.min(t / movimiento.duracion, 1);
+
+  const dx = movimiento.fin.x - movimiento.inicio.x;
+  const dz = movimiento.fin.z - movimiento.inicio.z;
+  const longitud = Math.hypot(dx, dz);
+  if (longitud === 0) return null;
+
+  // ŷ × dirección del recorrido: cruzando en +x sale (0, 0, −1), que
+  // gira la parte alta de la roca hacia delante (rodar de verdad).
+  const eje = { x: dz / longitud, y: 0, z: -dx / longitud };
+  return { eje, angulo: (avance * longitud) / radio };
+}
+
+/**
+ * Opacidad de la flecha de dirección a los `segundos` del juego: parpadea
+ * siempre entre 0,25 y 1,0 con un ciclo de un segundo, para que se vea
+ * "viva" desde el primer instante (petición del usuario 2026-12-21:
+ * "una flecha verde que parpadea en la dirección correcta cuando empiece
+ * el juego").
+ *
+ * Lógica pura: quien la dibuja (`cargador.ts`) solo pinta el resultado.
+ *
+ * @param segundos tiempo desde el inicio de la partida
+ * @param periodo duración de un ciclo de parpadeo, en segundos
+ */
+export function parpadeoEn(segundos: number, periodo = 1): number {
+  const seno = Math.sin((segundos / periodo) * Math.PI * 2);
+  // 0,625 ± 0,375: el máximo (1,0) cae a un cuarto de ciclo y el mínimo
+  // (0,25) a tres cuartos; nunca se apaga del todo ni se queda fija.
+  return 0.625 + 0.375 * seno;
+}
+
 /** Punto intermedio entre dos posiciones (0 = `a`, 1 = `b`). */
 function mezclar(a: Punto3, b: Punto3, t: number): Punto3 {
   return {

@@ -23,3 +23,7 @@ desktop.ini
 
 # ── Capturas del navegador (Puppeteer) ────────────────
 pruebas-e2e/
+
+# ── Herramientas Blender / Python ─────────────────────
+__pycache__/
+*.blend1

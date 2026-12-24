@@ -10,9 +10,20 @@
  * Coordenadas: eje +Z avanza por el recorrido, +X a la derecha, +Y arriba.
  * La cara superior de todos los suelos está en y = 0.
  */
-import { caja, fila, marca, obstaculo, paredLineal, suelo } from './auxiliares';
+import {
+  caja,
+  fila,
+  marca,
+  modelar,
+  obstaculo,
+  paredLineal,
+  suelo,
+  texturar,
+} from './auxiliares';
 import { PALETA } from './paleta';
-import type { Caja, Marca, Nivel } from './tipos';
+import type { Caja, Marca, Movimiento, Nivel, Paso } from './tipos';
+import type { IdModelo } from './modelos';
+import type { IdTextura } from './texturas';
 
 /** Grosor de todos los muros del blockout, en metros. */
 const GROSOR_MURO = 1;
@@ -176,16 +187,147 @@ const MUROS: Caja[] = [
     GROSOR_MURO,
     PALETA.grisNeutro,
   ),
+  // Fondo de la sala con HUECO ROTO (petición del usuario 2026-12-21:
+  // "yo pondría un hueco irregular como si se hubiera roto la pared para
+  // pasar al otro nivel"). Los laterales llegan hasta ±2,4 y el dintel se
+  // trocea en cuatro tramos con el borde inferior dentado (baja a 4,6 /
+  // 3,6 / 4,2 / 5,0 m): el pasillo mide 4,8 m de ancho y nunca menos de
+  // 3,6 m de alto, el doble que el jugador (1,7 m).
   paredLineal(
-    'muro-sala-fondo',
+    'muro-sala-fondo-izq',
     -11,
+    179.5,
+    -2.4,
+    179.5,
+    ALTO_MURO_SALA,
+    GROSOR_MURO,
+    PALETA.grisNeutro,
+    'Fondo de la sala · tramo izquierdo del hueco',
+  ),
+  paredLineal(
+    'muro-sala-fondo-der',
+    2.4,
     179.5,
     11,
     179.5,
     ALTO_MURO_SALA,
     GROSOR_MURO,
     PALETA.grisNeutro,
-    'Fondo de la sala',
+    'Fondo de la sala · tramo derecho del hueco',
+  ),
+  caja(
+    'hueco-dintel-1',
+    1.4,
+    3.4,
+    GROSOR_MURO,
+    -1.7,
+    6.3,
+    179.5,
+    PALETA.grisNeutro,
+    'Dintel roto · tramo 1',
+  ),
+  caja(
+    'hueco-dintel-2',
+    1.2,
+    4.4,
+    GROSOR_MURO,
+    -0.4,
+    5.8,
+    179.5,
+    PALETA.grisNeutro,
+    'Dintel roto · tramo 2',
+  ),
+  caja(
+    'hueco-dintel-3',
+    1.2,
+    3.8,
+    GROSOR_MURO,
+    0.8,
+    6.1,
+    179.5,
+    PALETA.grisNeutro,
+    'Dintel roto · tramo 3',
+  ),
+  caja(
+    'hueco-dintel-4',
+    1.0,
+    3.0,
+    GROSOR_MURO,
+    1.9,
+    6.5,
+    179.5,
+    PALETA.grisNeutro,
+    'Dintel roto · tramo 4',
+  ),
+  // Tres piedras que quedan mordiendo el agujero (dos en los quicios y
+  // una colgada del dintel): el borde no es un rectángulo limpio, parece
+  // reventado a mano.
+  caja(
+    'hueco-diente-izq',
+    0.8,
+    0.6,
+    GROSOR_MURO,
+    -2.0,
+    2.9,
+    179.5,
+    PALETA.grisNeutro,
+    'Piedra suelta en el quicio izquierdo',
+  ),
+  caja(
+    'hueco-diente-der',
+    0.7,
+    0.6,
+    GROSOR_MURO,
+    2.05,
+    1.7,
+    179.5,
+    PALETA.grisNeutro,
+    'Piedra suelta en el quicio derecho',
+  ),
+  caja(
+    'hueco-diente-arriba',
+    0.6,
+    0.6,
+    GROSOR_MURO,
+    -0.5,
+    3.3,
+    179.5,
+    PALETA.grisNeutro,
+    'Piedra colgada del dintel',
+  ),
+  // Escombros del desprendimiento, en el suelo delante del paso.
+  caja(
+    'hueco-escombro-1',
+    1.3,
+    0.5,
+    0.9,
+    -1.5,
+    0.25,
+    178.2,
+    PALETA.grisOscuro,
+    'Escombro del hueco',
+  ),
+  caja(
+    'hueco-escombro-2',
+    0.9,
+    0.35,
+    0.7,
+    1.3,
+    0.175,
+    177.6,
+    PALETA.caliza,
+    'Escombro del hueco',
+  ),
+  caja(
+    'hueco-escombro-3',
+    0.7,
+    0.8,
+    0.6,
+    0.4,
+    0.4,
+    178.7,
+    PALETA.grisOscuro,
+    'Escombro del hueco',
   ),
   paredLineal(
     'muro-escalon-sala-izq',
@@ -212,16 +354,23 @@ const MUROS: Caja[] = [
 
 /* ─────────────────────────── Resto de estructura ─────────────────────── */
 
+/** Posición en planta de los6 puestos del mercado (3 a cada lado). */
+function posicionPuesto(indice: number): { x: number; z: number } {
+  return { x: indice < 3 ? -13 : 13, z: -30 + (indice % 3) * 6 };
+}
+
 const ESTRUCTURA: Caja[] = [
-  // Plataforma del templo: 2 m por debajo del circuito. Ahí irá el agua
-  // cuando suba (D005, S11); de momento solo da suelo a la vista.
+  // Plataforma del templo. Su cara superior (y = −1) TOCA por debajo los
+  // suelos (grosor 1 m, de y = −1 a y = 0): si quedara más abajo, todo el
+  // circuito flotaría con un aire visible por debajo (hueco que se vio en
+  // la revisión de la S02). Ahí irá el agua cuando suba (D005, S11).
   caja(
     'terreno',
     120,
     4,
     260,
     -30,
-    -4,
+    -3,
     80,
     PALETA.grisOscuro,
     'Plataforma sobre la que se asienta el templo',
@@ -236,37 +385,45 @@ const ESTRUCTURA: Caja[] = [
   caja('dintel-pilon', 30, 3, 7, 0, 13.5, -10, PALETA.oro, 'Dintel dorado'),
 
   // Pirámide escalonada maya con cresta: el hito que se ve desde cualquier
-  // punto del circuito (ADR-0006).
-  ...fila(6, (i) =>
-    caja(
-      `piramide-nivel-${i}`,
-      48 - i * 8,
-      i === 0 ? 8 : 6,
-      48 - i * 8,
-      -62,
-      i === 0 ? 2 : 6 + (i - 1) * 6 + 3,
-      95,
-      PALETA.estucoRojo,
-      'Pirámide escalonada (silueta maya)',
+  // punto del circuito (ADR-0006). Con textura de piedra roja (bloques).
+  ...texturar(
+    fila(6, (i) =>
+      caja(
+        `piramide-nivel-${i}`,
+        48 - i * 8,
+        i === 0 ? 8 : 6,
+        48 - i * 8,
+        -62,
+        i === 0 ? 2 : 6 + (i - 1) * 6 + 3,
+        95,
+        PALETA.estucoRojo,
+        'Pirámide escalonada (silueta maya)',
+      ),
     ),
+    'piedra-roja',
   ),
-  caja(
-    'piramide-cresta',
-    8,
-    8,
-    1.5,
-    -62,
-    40,
-    95,
-    PALETA.estucoRojo,
-    'Cresta (roof comb)',
+  ...texturar(
+    [
+      caja(
+        'piramide-cresta',
+        8,
+        8,
+        1.5,
+        -62,
+        40,
+        95,
+        PALETA.estucoRojo,
+        'Cresta (roof comb)',
+      ),
+    ],
+    'piedra-roja',
   ),
 
-  // Puestos del mercado: 3 a cada lado de la plaza (D017).
+  // Puestos del mercado: 3 a cada lado de la plaza (D017). Las piezas se
+  // tocan de verdad: el respaldo está en el borde trasero del mostrador y
+  // el toldo se apoya en él y en dos postes delanteros (antes flotaba).
   ...fila(6, (i) => {
-    const izquierdo = i < 3;
-    const x = izquierdo ? -13 : 13;
-    const z = -30 + (i % 3) * 6;
+    const { x, z } = posicionPuesto(i);
     return caja(
       `puesto-${i}-mostrador`,
       5,
@@ -280,25 +437,7 @@ const ESTRUCTURA: Caja[] = [
     );
   }),
   ...fila(6, (i) => {
-    const izquierdo = i < 3;
-    const x = izquierdo ? -13 : 13;
-    const z = -30 + (i % 3) * 6;
-    return caja(
-      `puesto-${i}-toldo`,
-      5.5,
-      0.3,
-      3.2,
-      x,
-      2.6,
-      z,
-      PALETA.tela,
-      'Toldo del puesto',
-    );
-  }),
-  ...fila(6, (i) => {
-    const izquierdo = i < 3;
-    const x = izquierdo ? -13 : 13;
-    const z = -30 + (i % 3) * 6;
+    const { x, z } = posicionPuesto(i);
     return caja(
       `puesto-${i}-respaldo`,
       5,
@@ -306,9 +445,42 @@ const ESTRUCTURA: Caja[] = [
       0.3,
       x,
       1.825,
-      z,
+      z + 1.1,
       PALETA.madera,
-      'Respaldo del puesto',
+      'Respaldo del puesto (borde trasero)',
+    );
+  }),
+  ...fila(6, (i) => {
+    const { x, z } = posicionPuesto(i);
+    return caja(
+      `puesto-${i}-toldo`,
+      5.5,
+      0.3,
+      // 2,6 y no 3,2: con más fondo los toldos invadían el hueco donde
+      // están las tiendas del muro y tapaban la puerta de la juguetería
+      // (revisión del usuario, 2026-12-22).
+      2.6,
+      x,
+      2.6,
+      z,
+      PALETA.tela,
+      'Toldo del puesto',
+    );
+  }),
+  ...fila(12, (i) => {
+    const indice = Math.floor(i / 2);
+    const { x, z } = posicionPuesto(indice);
+    const lateral = i % 2 === 0 ? -2.35 : 2.35;
+    return caja(
+      `puesto-${indice}-poste-${i % 2}`,
+      0.2,
+      1.25,
+      0.2,
+      x + lateral,
+      1.825,
+      z - 1.1,
+      PALETA.madera,
+      'Poste delantero del toldo',
     );
   }),
 
@@ -361,6 +533,674 @@ const ESTRUCTURA: Caja[] = [
   caja('pedestal-1', 2, 1.5, 2, -6, 0.75, 160, PALETA.caliza, 'Estatua 1'),
   caja('pedestal-2', 2, 1.5, 2, 0, 0.75, 172, PALETA.caliza, 'Estatua 2'),
   caja('pedestal-3', 2, 1.5, 2, 6, 0.75, 160, PALETA.caliza, 'Estatua 3'),
+];
+
+/* ───────────────────── Naturaleza y atrezzo de la calle ───────────────── */
+
+/**
+ * Piezas dibujadas con modelos GLB de Blender (`herramientas/modelos.py`)
+ * en vez de cajas: aquí es donde la calle deja de ser todo rectangular.
+ *
+ * Convención igual que en el resto del nivel: `y` es el CENTRO de la pieza,
+ * así que para apoyarla en el suelo va `alto / 2`. `tamaño.x` y `tamaño.z`
+ * son una aproximación de lo que ocupa (la usan las validaciones para no
+ * solapar con las figuras de escala); la altura sí es la real: el cargador
+ * escala el modelo hasta `tamaño.y`.
+ */
+function arbol(
+  id: string,
+  x: number,
+  z: number,
+  alto: number,
+  modelo: IdModelo,
+  rotacionY: number,
+  descripcion?: string,
+): Caja {
+  // La copa mide ~el 60 % del alto en diámetro (el 'arbol-alto' es más
+  // estrecho, pero el margen de más solo ensancha la caja de validación).
+  const ancho = alto * 0.6;
+  return modelar(
+    caja(id, ancho, alto, ancho, x, alto / 2, z, PALETA.musgo, descripcion),
+    modelo,
+    rotacionY,
+  );
+}
+
+/** Roca: más ancha que alta (por eso el 1,4). */
+function roca(
+  id: string,
+  x: number,
+  z: number,
+  alto: number,
+  rotacionY: number,
+  descripcion?: string,
+): Caja {
+  const ancho = alto * 1.4;
+  return modelar(
+    caja(
+      id,
+      ancho,
+      alto,
+      ancho,
+      x,
+      alto / 2,
+      z,
+      PALETA.grisOscuro,
+      descripcion,
+    ),
+    'roca',
+    rotacionY,
+  );
+}
+
+function arbusto(id: string, x: number, z: number, rotacionY: number): Caja {
+  return modelar(
+    caja(id, 1.5, 0.9, 1.5, x, 0.45, z, PALETA.musgo, 'Arbusto junto al muro'),
+    'arbusto',
+    rotacionY,
+  );
+}
+
+function barril(id: string, x: number, z: number, rotacionY: number): Caja {
+  return modelar(
+    caja(id, 0.8, 0.9, 0.8, x, 0.45, z, PALETA.madera, 'Barril de madera'),
+    'barril',
+    rotacionY,
+  );
+}
+
+/**
+ * Todo va pegado a los muros o en rincones: el carril central tiene que
+ * quedar libre para el recorrido (los obstáculos ya ocupan lo suyo).
+ * Las rotaciones están calculadas para que ninguna pieza iguale a otra.
+ */
+const NATURALEZA: Caja[] = [
+  // Lobby-mercado: un árbol en el patio y atrezzo contra los muros.
+  arbol(
+    'arbol-lobby-centro',
+    0,
+    -28,
+    4,
+    'arbol',
+    1.6,
+    'Árbol del patio del mercado',
+  ),
+  arbusto('arbusto-lobby-fondo-izq', -15.1, -32.2, 0.4),
+  arbusto('arbusto-lobby-fondo-der', 15.1, -32.2, 2.1),
+  arbusto('arbusto-lobby-izq', -7, -20, 2.6),
+  arbusto('arbusto-lobby-der', 7, -20, 1.1),
+  barril('barril-lobby-1', -5.5, -31, 0.3),
+  barril('barril-lobby-2', -4.6, -30.4, 1.2),
+  barril('barril-lobby-3', 5.4, -31.2, 2.4),
+  // Relleno de la calle (2026-12-21): los huecos que quedaban entre los
+  // puestos y contra el muro de entrada, fuera de la zona de pilones (x
+  // 7,5..14,5 en z −13,5..−6,5).
+  barril('barril-lobby-4', -9.5, -31.6, 1.6),
+  barril('barril-lobby-5', 9.2, -31.8, 2.9),
+  arbusto('arbusto-lobby-5', -12, -15.2, 3.6),
+  arbusto('arbusto-lobby-6', 12, -15.2, 0.8),
+
+  // Tramo 1: árboles alternando lado y lado, arbustos y rocas sueltas.
+  arbol('arbol-tramo1-1', -4.9, 12, 4, 'arbol', 0.3, 'Árbol del corredor'),
+  arbol('arbol-tramo1-2', 4.9, 34, 4, 'arbol', 2.2, 'Árbol del corredor'),
+  arbol('arbol-tramo1-3', -4.9, 54, 4, 'arbol', 4.1, 'Árbol del corredor'),
+  arbusto('arbusto-tramo1-1', 4.9, 8, 0.9),
+  arbusto('arbusto-tramo1-2', -4.9, 26, 1.7),
+  arbusto('arbusto-tramo1-3', 4.9, 44, 3.3),
+  roca('roca-tramo1-1', -5.2, 40, 1.1, 1.4, 'Roca contra el muro'),
+  roca('roca-tramo1-2', 5, 56, 1.3, 3.8, 'Roca contra el muro'),
+  roca('roca-tramo1-3', 5.2, 16, 1, 5.1, 'Roca contra el muro'),
+  barril('barril-tramo1-1', 5.4, 20, 0.5),
+  barril('barril-tramo1-2', -5.4, 46, 1.9),
+  // Relleno de la calle (2026-12-21): tramos vacíos contra los muros.
+  // Ojo: nada en z ≈ 58 (cruza el jabalí, hasta x ±4,7) ni encima de la
+  // ropa tendida (postes en z = 18 y 40).
+  barril('barril-tramo1-3', -5.4, 9, 3.5),
+  roca('roca-tramo1-4', -5.1, 62, 1, 2.7),
+  roca('roca-tramo1-5', 5.1, 37, 1.2, 4.6),
+  barril('barril-tramo1-4', 5.4, 53, 0.9),
+
+  // Tramo 2 (más ancho): más piezas y un árbol alto junto al paso a la
+  // sala. Ojo con la línea de manadas (z ≈ 116 y ≈ 140): ahí no se pone
+  // nada, los animales cruzarían por encima.
+  arbol(
+    'arbol-tramo2-1',
+    6.6,
+    74,
+    4.5,
+    'arbol',
+    1.2,
+    'Árbol del corredor ancho',
+  ),
+  arbol(
+    'arbol-tramo2-2',
+    -6.6,
+    96,
+    4,
+    'arbol',
+    3.4,
+    'Árbol del corredor ancho',
+  ),
+  arbol(
+    'arbol-tramo2-3',
+    6.6,
+    132,
+    4,
+    'arbol',
+    5.2,
+    'Árbol del corredor ancho',
+  ),
+  arbol(
+    'arbol-alto-tramo2-1',
+    -6.3,
+    146,
+    5.5,
+    'arbol-alto',
+    0.8,
+    'Árbol alto junto a la sala',
+  ),
+  arbusto('arbusto-tramo2-1', 6.8, 84, 0.2),
+  arbusto('arbusto-tramo2-2', -6.8, 110, 2.2),
+  arbusto('arbusto-tramo2-3', 6.8, 124, 4.4),
+  roca('roca-tramo2-1', 6.5, 90, 1.2, 0.7, 'Roca contra el muro'),
+  roca('roca-tramo2-2', -6.5, 126, 1.4, 2.9, 'Roca contra el muro'),
+  roca('roca-tramo2-3', -6.5, 88, 1.1, 5.5, 'Roca contra el muro'),
+  barril('barril-tramo2-1', -7.1, 70, 0.6),
+  barril('barril-tramo2-2', 7.1, 100, 2.8),
+  barril('barril-tramo2-3', -7.3, 134, 1.3),
+  // Relleno de la calle (2026-12-21): los huecos de los muros del tramo
+  // ancho. Prohibido en z ≈ 114,7..118,8 y 138,2..142,3 (ahí cruzan las
+  // rocas hasta x ±6,7) y fuera de la losa (x ±5 en z 79..93).
+  barril('barril-tramo2-4', 7.1, 67, 4.1),
+  roca('roca-tramo2-4', 6.6, 77, 1, 0.7),
+  arbusto('arbusto-tramo2-4', -6.8, 82, 3.1),
+  roca('roca-tramo2-5', -6.6, 99, 1.1, 4.9),
+  arbusto('arbusto-tramo2-5', 6.8, 105.5, 1.8),
+  roca('roca-tramo2-6', 6.6, 129, 1.2, 2.3),
+  arbusto('arbusto-tramo2-6', 6.8, 146.5, 5.3),
+
+  // Sala del puzle: arbustos en las cuatro esquinas, lejos de los
+  // pedestales y de la figura de escala (6, 176).
+  arbusto('arbusto-sala-1', -10, 153, 0.5),
+  arbusto('arbusto-sala-2', 10, 153, 2.7),
+  arbusto('arbusto-sala-3', -10, 177, 4.2),
+  arbusto('arbusto-sala-4', 10, 177, 1.5),
+  barril('barril-sala-1', -9, 166, 0.9),
+  barril('barril-sala-2', 9, 168, 3.1),
+];
+
+/* ──────────────────────────── Fachadas (D023) ──────────────────────────── */
+
+/** Grosor de las piezas de fachada: una lámina pegada al muro. */
+const GROSOR_PLACA = 0.1;
+
+/**
+ * Pieza de fachada pegada a la cara interior de un muro (ventana, puerta,
+ * cartel...): una caja fina con una textura `estirada`, es decir, con una
+ * imagen que ES la pieza —un cartel con su texto— en vez de un patrón que
+ * se repite (ver `texturas.ts`).
+ *
+ * @param eje eje perpendicular al muro: 'x' si el muro va en z (los
+ *   corredores), 'z' si va en x (los muros del lobby)
+ * @param cara coordenada de la cara interior del muro en ese eje
+ * @param hacia +1 si el interior queda hacia positivo, −1 si hacia negativo
+ * @param aLoLargo posición a lo largo del muro (z si `eje` es 'x')
+ */
+function placa(
+  id: string,
+  textura: IdTextura,
+  eje: 'x' | 'z',
+  cara: number,
+  hacia: 1 | -1,
+  aLoLargo: number,
+  y: number,
+  largo: number,
+  alto: number,
+  descripcion?: string,
+): Caja {
+  const centro = cara + (hacia * GROSOR_PLACA) / 2;
+  const posicion =
+    eje === 'x' ? { x: centro, y, z: aLoLargo } : { x: aLoLargo, y, z: centro };
+  const tamaño =
+    eje === 'x'
+      ? { x: GROSOR_PLACA, y: alto, z: largo }
+      : { x: largo, y: alto, z: GROSOR_PLACA };
+  return {
+    id,
+    posicion,
+    tamaño,
+    // Con textura el color no se usa (mira `materialPara` en cargador.ts).
+    color: 0xffffff,
+    textura,
+    descripcion,
+  };
+}
+
+/**
+ * Toldo horizontal que sale del muro: la cámara va alta, así que lo que se
+ * ve es su cara superior, con las rayas bajando de la fachada a la calle.
+ */
+function toldo(
+  id: string,
+  eje: 'x' | 'z',
+  cara: number,
+  hacia: 1 | -1,
+  aLoLargo: number,
+  y: number,
+  largo: number,
+  saliente: number,
+): Caja {
+  const grosor = 0.08;
+  const centro = cara + (hacia * saliente) / 2;
+  const posicion =
+    eje === 'x' ? { x: centro, y, z: aLoLargo } : { x: aLoLargo, y, z: centro };
+  const tamaño =
+    eje === 'x'
+      ? { x: saliente, y: grosor, z: largo }
+      : { x: largo, y: grosor, z: saliente };
+  return {
+    id,
+    posicion,
+    tamaño,
+    color: 0xffffff,
+    textura: 'toldo-rayas',
+    descripcion: 'Toldo a rayas de la tienda',
+  };
+}
+
+/**
+ * Tienda completa contra un muro: escaparate, toldo y, si lleva, cartel
+ * (D023, "calle con tiendas"). Las tres piezas comparten `aLoLargo` para
+ * que se lean como una sola fachada. Las tiendas de la zona del templo se
+ * quedan sin cartel: la calle se va calmando a medida que se avanza.
+ */
+function tienda(
+  id: string,
+  eje: 'x' | 'z',
+  cara: number,
+  hacia: 1 | -1,
+  aLoLargo: number,
+  cartel?: IdTextura,
+): Caja[] {
+  const piezas: Caja[] = [
+    placa(
+      `${id}-escaparate`,
+      'escaparate',
+      eje,
+      cara,
+      hacia,
+      aLoLargo,
+      1,
+      3,
+      1.6,
+      'Escaparate de la tienda',
+    ),
+    toldo(`${id}-toldo`, eje, cara, hacia, aLoLargo, 2.05, 3, 1.2),
+  ];
+  if (cartel !== undefined) {
+    piezas.push(
+      placa(
+        `${id}-cartel`,
+        cartel,
+        eje,
+        cara,
+        hacia,
+        aLoLargo,
+        2.9,
+        3,
+        0.8,
+        'Cartel de la tienda (D023)',
+      ),
+    );
+  }
+  return piezas;
+}
+
+/**
+ * Las fachadas del nivel. Van pegadas a las caras interiores de los
+ * muros: 0,1 m de grueso, así no estrechan el carril libre. Ojo con las
+ * medidas: los toldos salen 1,2 m y las zonas de cruce (z ≈ 116 y ≈ 140)
+ * tienen que quedar despejadas.
+ */
+const FACHADAS: Caja[] = [
+  // Lobby-mercado (D017): cartel grande al fondo, tiendas en los laterales.
+  placa(
+    'fachada-mercado',
+    'cartel-mercado',
+    'z',
+    -33,
+    1,
+    0,
+    4.6,
+    4.5,
+    1.5,
+    'Cartel grande del mercado (D023)',
+  ),
+  placa(
+    'fachada-lobby-fondo-izq',
+    'ventana',
+    'z',
+    -33,
+    1,
+    -8,
+    3.3,
+    2.4,
+    2.6,
+    'Ventana alta del mercado',
+  ),
+  placa(
+    'fachada-lobby-fondo-der',
+    'ventana',
+    'z',
+    -33,
+    1,
+    8,
+    3.3,
+    2.4,
+    2.6,
+    'Ventana alta del mercado',
+  ),
+  ...tienda('lobby-cafe', 'x', -16, 1, -27, 'cartel-cafe'),
+  placa(
+    'fachada-lobby-izq-puerta',
+    'puerta',
+    'x',
+    -16,
+    1,
+    -21,
+    1.05,
+    1.2,
+    2.1,
+    'Puerta de servicio',
+  ),
+  placa(
+    'fachada-lobby-izq-ventana',
+    'ventana',
+    'x',
+    -16,
+    1,
+    -12,
+    3.6,
+    2.4,
+    2.6,
+    'Ventana del mercado',
+  ),
+  // La juguetería va en el MISMO hueco que la cafetería, pero en el muro
+  // opuesto: en z = −24 se quedaba justo detrás del toldo de un puesto y
+  // su puerta no se veía (revisión del usuario, 2026-12-22).
+  ...tienda('lobby-jugueteria', 'x', 16, -1, -27, 'cartel-jugueteria'),
+  placa(
+    'fachada-lobby-der-puerta',
+    'puerta',
+    'x',
+    16,
+    -1,
+    -15,
+    1.05,
+    1.2,
+    2.1,
+    'Puerta de servicio',
+  ),
+  placa(
+    'fachada-lobby-der-ventana',
+    'ventana',
+    'x',
+    16,
+    -1,
+    -12,
+    3.6,
+    2.4,
+    2.6,
+    'Ventana del mercado',
+  ),
+  // El frente deja los pilones al descubierto: las ventanas van a los
+  // extremos (x = ±15,5), fuera de su volumen (x ±14,5).
+  placa(
+    'fachada-frente-izq',
+    'ventana',
+    'z',
+    -7,
+    -1,
+    -15.5,
+    3.4,
+    1.4,
+    2.6,
+    'Ventana del muro de entrada',
+  ),
+  placa(
+    'fachada-frente-der',
+    'ventana',
+    'z',
+    -7,
+    -1,
+    15.5,
+    3.4,
+    1.4,
+    2.6,
+    'Ventana del muro de entrada',
+  ),
+
+  // Tramo 1: la calle de las tiendas (panadería, bar, farmacia...).
+  placa(
+    'fachada-t1-izq-puerta',
+    'puerta',
+    'x',
+    -6,
+    1,
+    4,
+    1.05,
+    1.2,
+    2.1,
+    'Puerta de la tienda',
+  ),
+  ...tienda('t1-izq-panaderia', 'x', -6, 1, 16, 'cartel-panaderia'),
+  placa(
+    'fachada-t1-izq-ventana-1',
+    'ventana',
+    'x',
+    -6,
+    1,
+    22,
+    2.65,
+    1.4,
+    1.5,
+    'Ventana alta',
+  ),
+  ...tienda('t1-izq-bar', 'x', -6, 1, 32, 'cartel-bar'),
+  placa(
+    'fachada-t1-izq-ventana-2',
+    'ventana',
+    'x',
+    -6,
+    1,
+    50,
+    2.65,
+    1.4,
+    1.5,
+    'Ventana alta',
+  ),
+  ...tienda('t1-der-farmacia', 'x', 6, -1, 12, 'cartel-farmacia'),
+  placa(
+    'fachada-t1-der-puerta',
+    'puerta',
+    'x',
+    6,
+    -1,
+    26,
+    1.05,
+    1.2,
+    2.1,
+    'Puerta de la tienda',
+  ),
+  ...tienda('t1-der-frutas', 'x', 6, -1, 48, 'cartel-frutas'),
+
+  // Tramo 2: la calle se calma hacia el templo (solo una tienda con
+  // cartel). Las zonas de cruce de las rocas quedan despejadas: los
+  // toldos terminan en x = ±6,8 y las rocas pasan hasta ±6,7.
+  ...tienda('t2-izq-libreria', 'x', -8, 1, 78, 'cartel-libreria'),
+  placa(
+    'fachada-t2-izq-ventana-1',
+    'ventana',
+    'x',
+    -8,
+    1,
+    92,
+    2.65,
+    1.4,
+    1.5,
+    'Ventana alta',
+  ),
+  placa(
+    'fachada-t2-izq-puerta',
+    'puerta',
+    'x',
+    -8,
+    1,
+    104,
+    1.05,
+    1.2,
+    2.1,
+    'Puerta de la tienda',
+  ),
+  ...tienda('t2-izq-tienda', 'x', -8, 1, 120),
+  placa(
+    'fachada-t2-izq-ventana-2',
+    'ventana',
+    'x',
+    -8,
+    1,
+    130,
+    2.65,
+    1.4,
+    1.5,
+    'Ventana alta',
+  ),
+  placa(
+    'fachada-t2-der-ventana-1',
+    'ventana',
+    'x',
+    8,
+    -1,
+    70,
+    2.65,
+    1.4,
+    1.5,
+    'Ventana alta',
+  ),
+  ...tienda('t2-der-tienda-1', 'x', 8, -1, 94),
+  placa(
+    'fachada-t2-der-puerta',
+    'puerta',
+    'x',
+    8,
+    -1,
+    108,
+    1.05,
+    1.2,
+    2.1,
+    'Puerta de la tienda',
+  ),
+  placa(
+    'fachada-t2-der-ventana-2',
+    'ventana',
+    'x',
+    8,
+    -1,
+    114,
+    2.65,
+    1.4,
+    1.5,
+    'Ventana alta',
+  ),
+  ...tienda('t2-der-tienda-2', 'x', 8, -1, 136),
+
+  // Sala del puzle: ventanas altas (muro de 8 m), sin comercio.
+  placa(
+    'fachada-sala-izq-ventana-1',
+    'ventana',
+    'x',
+    -11,
+    1,
+    156,
+    5,
+    2.4,
+    2.6,
+    'Ventana alta de la sala',
+  ),
+  placa(
+    'fachada-sala-izq-puerta',
+    'puerta',
+    'x',
+    -11,
+    1,
+    168,
+    1.05,
+    1.2,
+    2.1,
+    'Puerta lateral de la sala',
+  ),
+  placa(
+    'fachada-sala-izq-ventana-2',
+    'ventana',
+    'x',
+    -11,
+    1,
+    174,
+    5,
+    2.4,
+    2.6,
+    'Ventana alta de la sala',
+  ),
+  placa(
+    'fachada-sala-der-ventana-1',
+    'ventana',
+    'x',
+    11,
+    -1,
+    156,
+    5,
+    2.4,
+    2.6,
+    'Ventana alta de la sala',
+  ),
+  placa(
+    'fachada-sala-der-ventana-2',
+    'ventana',
+    'x',
+    11,
+    -1,
+    170,
+    5,
+    2.4,
+    2.6,
+    'Ventana alta de la sala',
+  ),
+  placa(
+    'fachada-sala-fondo-izq',
+    'ventana',
+    'z',
+    179,
+    -1,
+    -6,
+    4.5,
+    2.4,
+    2.6,
+    'Ventana del fondo de la sala',
+  ),
+  // La ventana central se quitó (2026-12-21): caería en medio del hueco
+  // roto por el que se pasa al siguiente nivel.
+  placa(
+    'fachada-sala-fondo-der',
+    'ventana',
+    'z',
+    179,
+    -1,
+    6,
+    4.5,
+    2.4,
+    2.6,
+    'Ventana del fondo de la sala',
+  ),
 ];
 
 /* ─────────────────────────── Figuras de escala ───────────────────────── */
@@ -416,27 +1256,60 @@ const ESCALA: Caja[] = [
 
 /** Cae desde 14 m, avisa 1,4 s en lo alto y descansa 1,6 s en el suelo. */
 function cai(id: string, x: number, z: number, desfase: number): Caja {
-  return obstaculo(
-    id,
-    {
-      tipo: 'cicloVertical',
-      base: { x, y: 1.25, z },
-      altura: 14,
-      esperaArriba: 1.4,
-      duracionCaida: 0.8,
-      esperaSuelo: 1.6,
-      desfase,
-    },
-    2.5,
-    2.5,
-    2.5,
-    PALETA.grisOscuro,
-    'Piedra que cae con sombra de aviso (U5/U2)',
+  return modelar(
+    obstaculo(
+      id,
+      {
+        tipo: 'cicloVertical',
+        base: { x, y: 1.25, z },
+        altura: 14,
+        esperaArriba: 1.4,
+        duracionCaida: 0.8,
+        esperaSuelo: 1.6,
+        desfase,
+      },
+      2.5,
+      2.5,
+      2.5,
+      PALETA.grisOscuro,
+      'Piedra que cae con sombra de aviso (U5/U2)',
+    ),
+    // En vez de una caja: una roca de Blender. La altura sigue siendo 2,5 m
+    // (la comprueba la pruebas/nivel-1.test.ts: no se puede saltar).
+    'roca-grande',
+    // Giro distinto en cada piedra, derivado de su z: sin números mágicos
+    // sueltos y sin que dos piedras queden idénticas.
+    (z * 0.61) % (Math.PI * 2),
   );
 }
 
-/** Cruza el corredor de lado a lado. */
-function cruza(
+/**
+ * Movimiento compartido por todo lo que cruza de lado a lado.
+ * Devuelve el tipo concreto de `recorrido` (no la unión entera) para que
+ * quien quiera pueda añadirle `rodar` sin que TypeScript se queje.
+ */
+function movimientoCruce(
+  z: number,
+  duracion: number,
+  espera: number,
+  desfase: number,
+  ancho: number,
+): Extract<Movimiento, { tipo: 'recorrido' }> {
+  return {
+    tipo: 'recorrido',
+    inicio: { x: -ancho, y: 0.7, z },
+    fin: { x: ancho, y: 0.7, z },
+    duracion,
+    espera,
+    desfase,
+  };
+}
+
+/**
+ * El único animal del nivel: un jabalí modelado en Blender (U1/D020) que
+ * cruza el corredor. Mira hacia +X, que es hacia donde anda.
+ */
+function cruzaAnimal(
   id: string,
   z: number,
   duracion: number,
@@ -444,66 +1317,155 @@ function cruza(
   desfase: number,
   ancho: number,
 ): Caja {
-  return obstaculo(
-    id,
-    {
-      tipo: 'recorrido',
-      inicio: { x: -ancho, y: 0.7, z },
-      fin: { x: ancho, y: 0.7, z },
-      duracion,
-      espera,
-      desfase,
-    },
-    2.6,
-    1.4,
-    1.2,
-    PALETA.animal,
-    'Animal que cruza (U1)',
+  return modelar(
+    obstaculo(
+      id,
+      movimientoCruce(z, duracion, espera, desfase, ancho),
+      2.6,
+      1.4,
+      1.2,
+      PALETA.animal,
+      'Jabalí que cruza (U1)',
+    ),
+    'animal',
+  );
+}
+
+/**
+ * Roca que cruza: mismo recorrido que el animal, pero con modelo de
+ * piedra. Es lo que queda de la "manada" (decisión del usuario
+ * 2026-12-20: un solo animal y el resto rocas). Además RUEDA sobre el
+ * suelo en vez de deslizarse (petición del usuario 2026-12-21); el
+ * jabalí no, él anda.
+ */
+function rocaQueCruza(
+  id: string,
+  z: number,
+  duracion: number,
+  espera: number,
+  desfase: number,
+  ancho: number,
+): Caja {
+  const movimiento: Movimiento = {
+    ...movimientoCruce(z, duracion, espera, desfase, ancho),
+    rodar: true,
+  };
+  return modelar(
+    obstaculo(
+      id,
+      movimiento,
+      2.6,
+      1.4,
+      1.2,
+      PALETA.grisOscuro,
+      'Roca que cruza el corredor (rueda, no se arrastra)',
+    ),
+    'roca-grande',
+    // Giro distinto por pieza, derivado de su z (sin números mágicos).
+    (z * 0.61) % (Math.PI * 2),
   );
 }
 
 // Los extremos del cruce se dejan a 1,3 m del muro (medio animal): si no,
-// el animal esperaría fuera de escena medio dentro del muro.
-const ANIMAL_TRAMO1 = 4.7;
-const ANIMAL_TRAMO2 = 6.7;
+// el obstáculo esperaría fuera de escena medio dentro del muro.
+const ANCHO_CRUCE_TRAMO1 = 4.7;
+const ANCHO_CRUCE_TRAMO2 = 6.7;
 
 const OBSTACULOS: Caja[] = [
   // Tramo 1 (muy amable: todo se ve venir).
   cai('piedra-tramo1-1', -2, 8, 0),
-  cruza('animal-tramo1', 58, 4, 3, 0, ANIMAL_TRAMO1),
+  cruzaAnimal('animal-tramo1', 58, 4, 3, 0, ANCHO_CRUCE_TRAMO1),
   cai('piedra-tramo1-2', 2.5, 28, 1.1),
   cai('piedra-tramo1-3', -1, 50, 2.3),
 
-  // Tramo 2 (mezcla: timing + esquivar).
+  // Tramo 2 (mezcla: timing + esquivar). Las cinco piezas que antes eran
+  // una manada son ahora rocas; sus tiempos se sortean al empezar la
+  // partida (`sortearAzar`), así que aquí solo se pone el reparto base.
   cai('piedra-tramo2-1', -3, 76, 0.4),
+  rocaQueCruza('roca-cruza-1', 116, 3, 4, 0, ANCHO_CRUCE_TRAMO2),
+  rocaQueCruza('roca-cruza-2', 116.5, 3, 4, 1.2, ANCHO_CRUCE_TRAMO2),
+  rocaQueCruza('roca-cruza-3', 117.5, 3, 4, 2.4, ANCHO_CRUCE_TRAMO2),
   cai('piedra-tramo2-2', 3, 104, 1.7),
-  cruza('manada-1', 116, 3, 4, 0, ANIMAL_TRAMO2),
-  cruza('manada-2', 116.5, 3, 4, 1.2, ANIMAL_TRAMO2),
-  cruza('manada-3', 117.5, 3, 4, 2.4, ANIMAL_TRAMO2),
   cai('piedra-tramo2-3', -2, 128, 2.9),
-  cruza('manada-4', 139.5, 3.2, 3.8, 0.5, ANIMAL_TRAMO2),
-  cruza('manada-5', 141, 3.2, 3.8, 2, ANIMAL_TRAMO2),
+  rocaQueCruza('roca-cruza-4', 139.5, 3.2, 3.8, 0.5, ANCHO_CRUCE_TRAMO2),
+  rocaQueCruza('roca-cruza-5', 141, 3.2, 3.8, 2, ANCHO_CRUCE_TRAMO2),
 ];
 
 /* ──────────────────────────── Marcadores ─────────────────────────────── */
 
-const MARCAS: Marca[] = [
+const MARCAS_SIN_AVISO: Marca[] = [
   marca('salida', 'salida', 0, -4, 3, 0.06, 'Disco de salida'),
+  // Flecha verde que parpadea desde el inicio apuntando a +Z (petición
+  // 2026-12-21): su "radio" es la media longitud, así que mide 3 m y
+  // queda justo delante del disco, en el carril.
+  marca(
+    'flecha-salida',
+    'flecha',
+    0,
+    1,
+    1.5,
+    0.06,
+    'Flecha verde que parpadea hacia el recorrido',
+  ),
+  // Checkpoints en niebla (cilindro de 4 m): z=108 reparte el tramo 2
+  // (petición 2026-12-21, "otro a la mitad de calle") y el de z=176
+  // marca el HUECO ROTO del fondo: desde hoy la meta ya no es un disco
+  // blanco ("el circulo blanco lo quitas"), es ese paso al siguiente
+  // nivel. En S02 sigue siendo provisional hasta que existan los tramos
+  // 3 y 4 (ADR-0010).
   marca('checkpoint-1', 'checkpoint', 0, 66, 3, 0.06, 'Fin del tramo 1'),
-  marca('checkpoint-2', 'checkpoint', 0, 150, 3, 0.06, 'Fin del tramo 2'),
+  marca('checkpoint-2', 'checkpoint', 0, 108, 3, 0.06, 'Mitad del tramo 2'),
+  marca('checkpoint-3', 'checkpoint', 0, 150, 3, 0.06, 'Fin del tramo 2'),
+  marca(
+    'checkpoint-final',
+    'checkpoint',
+    0,
+    176,
+    3,
+    0.06,
+    'Hueco roto al siguiente nivel',
+  ),
   marca('sala-puzle', 'sala', 0, 165, 5, 0.06, 'Sala de estatuas (D006)'),
-  // La meta está al final de la sala; en S02 es provisional hasta que
-  // existan los tramos 3 y 4 (ADR-0010).
-  marca('meta', 'meta', 0, 176, 4, 0.06, 'Meta provisional'),
+];
 
-  // Sombras de aviso: marcan dónde va a caer la piedra. Sin ellas el
-  // obstáculo sería injusto (principio "justo, no punitivo").
-  marca('aviso-caida-1', 'aviso', -2, 8, 2, 0.04),
-  marca('aviso-caida-2', 'aviso', 2.5, 28, 2, 0.04),
-  marca('aviso-caida-3', 'aviso', -1, 50, 2, 0.04),
-  marca('aviso-piedra-1', 'aviso', -3, 76, 2, 0.04),
-  marca('aviso-piedra-2', 'aviso', 3, 104, 2, 0.04),
-  marca('aviso-piedra-3', 'aviso', -2, 128, 2, 0.04),
+/**
+ * Sombras de aviso de las piedras que caen: salen de las propias piezas,
+ * una por piedra y en su misma posición, con `vinculo` a su id. Así no se
+ * puede olvidar ninguna (si falta, el test lo ve) y la sombra se dibuja
+ * al ritmo de SU piedra: aparece mientras cae, en vez de ser un punto
+ * negro clavado en el suelo (queja del usuario, 2026-12-20).
+ */
+const AVISOS: Marca[] = OBSTACULOS.filter(
+  (piedra) => piedra.movimiento?.tipo === 'cicloVertical',
+).map((piedra) => ({
+  ...marca(
+    `aviso-${piedra.id}`,
+    'aviso',
+    piedra.posicion.x,
+    piedra.posicion.z,
+    2,
+    0.04,
+    `Dónde va a caer ${piedra.id}`,
+  ),
+  vinculo: piedra.id,
+}));
+
+const MARCAS: Marca[] = [...MARCAS_SIN_AVISO, ...AVISOS];
+
+/**
+ * Pasos intencionados del perímetro (2026-12-21): el hueco roto del
+ * fondo de la sala. Va declarado sobre la línea del borde del suelo
+ * (z = 180), que es donde muestrea `comprobarBordes`; sin esta
+ * declaración, la validación exigiría muro en todo el borde y no se
+ * podría abrir la salida al siguiente nivel.
+ */
+const PASOS: Paso[] = [
+  {
+    id: 'paso-hueco-sala',
+    posicion: { x: 0, y: 0, z: 180 },
+    ancho: 4.8,
+    descripcion: 'Hueco roto: salida al siguiente nivel',
+  },
 ];
 
 /* ──────────────────────────────── Nivel ──────────────────────────────── */
@@ -511,18 +1473,26 @@ const MARCAS: Marca[] = [
 export const NIVEL_1: Nivel = {
   id: 'nivel-1',
   nombre: 'Templo de las Tres Aguas',
-  suelos: SUELOS,
-  estructura: ESTRUCTURA.concat(MUROS, ESCALA),
+  suelos: texturar(SUELOS, 'empedrado'),
+  estructura: ESTRUCTURA.concat(
+    texturar(MUROS, 'muro-caliza'),
+    ESCALA,
+    NATURALEZA,
+    FACHADAS,
+  ),
   obstaculos: OBSTACULOS,
   marcas: MARCAS,
+  pasos: PASOS,
   // El encuadre de sombras tiene que cubrir el templo entero: sin esto
   // las sombras parpadean o desaparecen (problema conocido, AGENTS §12).
   sombra: { centro: { x: -30, y: 0, z: 75 }, radio: 135 },
-  // Vista de cámara recomendada: se ve el circuito entero hacia el fondo
-  // (salida y meta) y en primer plano la figura de escala magenta, que es
-  // la referencia del tamaño del jugador (1,7 m).
+  // Vista de cámara recomendada: la calle del tramo 2 con las rocas que
+  // CRUZAN ruedan en medio del carril (petición del usuario 2026-12-21:
+  // "las rocas que van por el suelo deben rodar, no arrastrarse"), el
+  // checkpoint de niebla de la mitad (z = 108) y el relleno nuevo pegado
+  // a los muros.
   vista: {
-    posicion: { x: 20, y: 18, z: -50 },
-    objetivo: { x: -4, y: -5, z: 60 },
+    posicion: { x: 6.5, y: 4.5, z: 97 },
+    objetivo: { x: -2, y: 1, z: 124 },
   },
 };

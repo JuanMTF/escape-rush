@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { gradosARadianes } from '../angulos';
 import { CONFIG } from '../config';
+import { giroAJaw, leerVistaDeRevision } from './vista-revision';
 
 /**
  * Cámara de vuelo libre para revisar el blockout (S02).
@@ -13,6 +15,9 @@ import { CONFIG } from '../config';
  * - W / A / S / D → adelante, izquierda, atrás, derecha.
  * - Espacio → subir · C → bajar.
  * - Mayús → cuatro veces más rápido.
+ *
+ * Si la URL trae `?camara=x,y,z&giro=…`, la cámara arranca en ese sitio
+ * en vez de heredar la del personaje (vista de revisión, S03).
  */
 export interface CamaraVuelo {
   /** Llamar una vez por fotograma, antes de pintar. */
@@ -33,9 +38,6 @@ const TECLAS = new Set([
   'ShiftRight',
 ]);
 
-/** 1 grado en radianes: el ratón entrega píxeles, three trabaja en rad. */
-const DEGRADAR_A_RADIAN = Math.PI / 180;
-
 export function crearCamaraVuelo(
   camara: THREE.PerspectiveCamera,
   lienzo: HTMLCanvasElement,
@@ -45,6 +47,18 @@ export function crearCamaraVuelo(
   camara.getWorldDirection(direccion);
   let yaw = Math.atan2(-direccion.x, -direccion.z);
   let pitch = Math.asin(THREE.MathUtils.clamp(direccion.y, -1, 1));
+  // Vista de revisión por URL (`?camara=x,y,z&giro=…`): solo la pide
+  // `herramientas/captura.mjs`, para fotografiar el mismo sitio siempre.
+  const revision = leerVistaDeRevision(location.search);
+  if (revision !== null) {
+    camara.position.set(
+      revision.posicion.x,
+      revision.posicion.y,
+      revision.posicion.z,
+    );
+    yaw = giroAJaw(revision.giro);
+    pitch = gradosARadianes(revision.inclinacion);
+  }
   camara.rotation.order = 'YXZ';
 
   const teclas = new Set<string>();
@@ -78,11 +92,11 @@ export function crearCamaraVuelo(
 
   const alMoverRaton = (evento: PointerEvent): void => {
     if (!arrastrando) return;
-    yaw -= evento.movementX * CONFIG.sensibilidadRaton * DEGRADAR_A_RADIAN;
-    pitch -= evento.movementY * CONFIG.sensibilidadRaton * DEGRADAR_A_RADIAN;
+    yaw -= gradosARadianes(evento.movementX * CONFIG.sensibilidadRaton);
+    pitch -= gradosARadianes(evento.movementY * CONFIG.sensibilidadRaton);
     // Si no se limita la inclinación, al mirar hacia arriba la cámara
     // se da la vuelta y los controles quedan invertidos.
-    const limite = THREE.MathUtils.degToRad(CONFIG.inclinacionMaximaVuelo);
+    const limite = gradosARadianes(CONFIG.inclinacionMaximaVuelo);
     pitch = THREE.MathUtils.clamp(pitch, -limite, limite);
   };
 

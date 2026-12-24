@@ -60,6 +60,15 @@ Yo lo reviso y te digo si se hace. Sin mi aprobación, no hagas commit
 ni push.
 ```
 
+### 1.7 Fotografiar un sitio concreto del mapa (captura por URL)
+
+```text
+Hazme una captura de <sitio> para comprobar <qué>. Usa la vista de
+revisión (?camara=x,y,z&giro=… y modo `mercado`/`primera` en
+herramientas/captura.mjs) en vez de volar con teclas, y MIRA la foto
+antes de darla por buena.
+```
+
 ---
 
 ## 2. Registro de prompts relevantes
@@ -70,6 +79,9 @@ ni push.
 | 2026-12-16 | "Me gusta el diseño. Te quedan 30 minutos antes de buenas noches" | Diseño aprobado; S00 cerrada al 100% + carpetas de `src/` creadas para la S01 (no se empezó nada que no acabara) |
 | 2026-12-17 | "La S02 la adelantamos a hoy: solo la opción 1 (lobby + tramos 1-2 + sala + meta), ~190 m, con pirámide visible desde la salida" | Alcance cerrado sin discusiones largas; S02 terminada el mismo día |
 | 2026-12-18 | "TIENES EN CUENTA EL TAMAÑO DE LOS JUGADORES DEBE VERSE BIEN" | Salieron 3 problemas de escala que ningún test veía (ropa infranqueable, pilono flotando, animales dentro del muro) + figuras de escala de 1,7 m con 7 pruebas nuevas contra `CONFIG` |
+| 2026-12-22 | "en tercera cámara dejar seguir en **no** porque marea y en primera cámara **sí**, dar opción, funciona bien" | `seguir` por defecto `false` en los dos modos + seguimiento habilitado también en primera persona (D029/ADR-0019) |
+| 2026-12-23 | "el giro de cámara cuando le das seguir es muy rápido y marea… si bajas la velocidad de giro no sea tan rápido" | `velocidadSeguimientoCamara` de 6 a **1,5 rad/s** (más lenta que las teclas Q/E) |
+| 2026-12-23 | "revisa los prompts y los adr" | Auditoría de los 19 ADRs: 8 desfases corregidos (estado de D014, rayo pendiente, enlace roto, S11→S08, enmiendas de ADR-0012, frase de borrador) |
 
 *(Añadir cada prompt que merezca la pena repetir: el que dio buen resultado
 de estructura, el que sacó bien las pruebas, el que hizo la integración...)*

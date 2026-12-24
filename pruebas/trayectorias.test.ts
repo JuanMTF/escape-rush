@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { duracionCiclo, posicionEn } from '../src/mapa/trayectorias';
+import {
+  avisoEn,
+  duracionCiclo,
+  parpadeoEn,
+  posicionEn,
+  rodaduraEn,
+} from '../src/mapa/trayectorias';
 import type { Movimiento } from '../src/mapa/tipos';
 
 /** Un animal que cruza: 4 s cruzando y 3 s esperando fuera. */
@@ -106,5 +112,93 @@ describe('desfase', () => {
   it('un tiempo negativo se trata como el inicio (sin desbordar)', () => {
     expect(posicionEn(animal, -5).x).toBeCloseTo(-6, 10);
     expect(posicionEn(piedra, -5).y).toBeCloseTo(15.25, 10);
+  });
+});
+
+describe('sombra de aviso de una piedra que cae', () => {
+  it('no se ve mientras la piedra espera en lo alto', () => {
+    expect(avisoEn(piedra, 0)).toBe(0);
+    expect(avisoEn(piedra, 1.39)).toBe(0);
+  });
+
+  it('aparece poco a poco mientras la piedra cae', () => {
+    // Empieza a caer en t = 1,4 y tarda 0,8 s: a mitad, media sombra.
+    expect(avisoEn(piedra, 1.4)).toBe(0);
+    expect(avisoEn(piedra, 1.8)).toBeCloseTo(0.5, 10);
+    expect(avisoEn(piedra, 2.19)).toBeLessThan(1);
+  });
+
+  it('al apoyarse queda completa', () => {
+    expect(avisoEn(piedra, 2.2)).toBe(1);
+    expect(avisoEn(piedra, 3.7)).toBe(1);
+  });
+
+  it('respeta el desfase de su piedra', () => {
+    const retrasada: Movimiento = { ...piedra, desfase: 1 };
+    // Con1 s de desfase, a los 0 s aún no ha empezado a caer.
+    expect(avisoEn(retrasada, 0)).toBe(0);
+    expect(avisoEn(retrasada, 0.5)).toBeCloseTo(0.125, 10);
+  });
+
+  it('lo que no cae (los cruces) lleva la sombra visible', () => {
+    expect(avisoEn(animal, 0)).toBe(1);
+  });
+});
+
+describe('rodadura de una roca que rueda', () => {
+  /** El mismo cruce que el jabalí, pero pidiendo rodar (12 m en 4 s). */
+  const roca: Movimiento = { ...animal, rodar: true };
+  /** Radio de rodadura real de las rocas: altura 1,4 m → 0,7 m. */
+  const RADIO = 0.7;
+
+  it('el jabalí no rueda: él anda con las patas', () => {
+    expect(rodaduraEn(animal, 1, RADIO)).toBeNull();
+  });
+
+  it('una piedra que cae tampoco rueda (no va por el suelo)', () => {
+    expect(rodaduraEn(piedra, 1, RADIO)).toBeNull();
+  });
+
+  it('el ángulo son los metros recorridos divididos entre el radio', () => {
+    // Rodar sin resbalar: 6 m recorridos → 6 / 0,7 radianes de giro.
+    expect(rodaduraEn(roca, 2, RADIO)?.angulo).toBeCloseTo(6 / 0.7, 10);
+    expect(rodaduraEn(roca, 4, RADIO)?.angulo).toBeCloseTo(12 / 0.7, 10);
+  });
+
+  it('gira sobre un eje horizontal perpendicular al recorrido', () => {
+    // Cruza en +x: eje (0, 0, −1), que hace avanzar la parte alta
+    // hacia delante (rodar de verdad, no patinar).
+    const giro = rodaduraEn(roca, 2, RADIO);
+    expect(giro?.eje.x).toBeCloseTo(0, 10);
+    expect(giro?.eje.y).toBeCloseTo(0, 10);
+    expect(giro?.eje.z).toBeCloseTo(-1, 10);
+  });
+
+  it('durante la espera el giro se queda quieto', () => {
+    expect(rodaduraEn(roca, 5, RADIO)?.angulo).toBeCloseTo(12 / 0.7, 10);
+    expect(rodaduraEn(roca, 6.9, RADIO)?.angulo).toBeCloseTo(12 / 0.7, 10);
+  });
+
+  it('al reiniciar el ciclo vuelve a 0, como la posición', () => {
+    expect(rodaduraEn(roca, 7, RADIO)?.angulo).toBeCloseTo(0, 10);
+  });
+});
+
+describe('parpadeo de la flecha de dirección', () => {
+  it('en un ciclo de 1 s el máximo está a un cuarto y el mínimo a tres cuartos', () => {
+    expect(parpadeoEn(0)).toBeCloseTo(0.625, 10);
+    expect(parpadeoEn(0.25)).toBeCloseTo(1, 10);
+    expect(parpadeoEn(0.5)).toBeCloseTo(0.625, 10);
+    expect(parpadeoEn(0.75)).toBeCloseTo(0.25, 10);
+    // El ciclo se repite: a los 1,25 s vuelve al máximo.
+    expect(parpadeoEn(1.25)).toBeCloseTo(1, 10);
+  });
+
+  it('la opacidad nunca se apaga del todo ni pasa de 1', () => {
+    for (let t = 0; t < 10; t += 0.1) {
+      const opacidad = parpadeoEn(t);
+      expect(opacidad).toBeGreaterThanOrEqual(0.25);
+      expect(opacidad).toBeLessThanOrEqual(1);
+    }
   });
 });

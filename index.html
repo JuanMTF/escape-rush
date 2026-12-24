@@ -36,6 +36,28 @@
         pointer-events: none;
         max-width: calc(100vw - 24px);
       }
+      /* Ajustes del jugador (S03): botones juntos arriba a la derecha. */
+      .ajustes {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        display: flex;
+        gap: 6px;
+      }
+      .ajuste-camara {
+        padding: 7px 12px;
+        border: 0;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.55);
+        color: #f2f2f2;
+        font:
+          12px/1.4 system-ui,
+          sans-serif;
+        cursor: pointer;
+      }
+      .ajuste-camara:hover {
+        background: rgba(0, 0, 0, 0.78);
+      }
     </style>
   </head>
   <body>

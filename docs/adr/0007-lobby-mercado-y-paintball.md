@@ -28,9 +28,10 @@ Opción **2 ampliada**:
 
 - **No cambia el género:** seguimos en "carrera con trampas" (D002);
   el paintball afecta a la puntuación de esfuerzo, no a la vida.
-- Entra en el plan: puestos y cosmético → S11 (menús) y S15 (sala
+- Entra en el plan: puestos y cosmético → **S08 (menús)** y S15 (sala
   multijugador); objetos de carrera → S05-S06 (reglas) con pruebas
-  Vitest (fuerza = lógica pura).
+  Vitest (fuerza = lógica pura). *(Enmienda 2026-12-23: decía «S11»;
+  en el plan los menús son S08 y la S11 es el agua.)*
 - **`docs/diseno.md` §9** (personalización "fuera de alcance") queda
   desactualizada en este punto; corresponde al **usuario** actualizarla
   si lo considera oportuno.

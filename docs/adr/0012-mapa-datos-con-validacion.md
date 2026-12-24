@@ -2,6 +2,12 @@
 
 - **Fecha:** 2026-12-18
 - **Estado:** Aprobada (D022)
+- **Enmienda 2026-12-23:** (1) la validación de marcas ya **no pide
+  «1 meta»** (lo quitó ADR-0014): ahora exige 1 salida + ≥1 checkpoint y
+  que el más lejano no esté sobre la salida; (2) las **figuras de escala
+  siguen en el mapa** a pesar de lo que se decidió aquí: la S03 cerró con
+  la **cápsula provisional**, así que **quitarlas queda pendiente** para
+  cuando entre el personaje real.
 
 ## Contexto
 

@@ -2,6 +2,10 @@
 
 - **Fecha:** 2026-12-17
 - **Estado:** Aprobada (D020)
+- **Enmienda 2026-12-21:** el reparto real del blockout es **1 jabalí**
+  en el tramo 1 (z=58) y **rocas repartidas en ambos tramos**; la
+  "manada" del tramo 2 queda pendiente para cuando existan los tramos
+  3-4. Detalle de las rocas en ADR-0016.
 
 ## Contexto
 

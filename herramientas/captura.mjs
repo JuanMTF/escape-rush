@@ -1,5 +1,10 @@
 // Herramienta: hace una foto del juego para ver el resultado (AGENTS.md §5).
 // Uso: npm run captura  →  capturas/captura.png
+//      npm run captura -- primera  →  capturas/captura-primera.png
+//      npm run captura -- mercado  →  capturas/captura-mercado.png
+// (S03: `primera` pulsa el botón de ajustes de cámara; `mercado` entra en
+// la vista libre desde la posición que manda la URL, para revisar las
+// tiendas y los puestos sin tener que jugar el nivel.)
 //
 // Chromium corre sin GPU con --use-angle=swiftshader porque la máquina no
 // tiene tarjeta gráfica (problema conocido en AGENTS.md §12).
@@ -11,15 +16,43 @@ import puppeteer from 'puppeteer';
 
 const raiz = fileURLToPath(new URL('..', import.meta.url));
 const puerto = 5199;
-const url = `http://localhost:${puerto}/`;
-const destino = join(raiz, 'capturas', 'captura.png');
+const urlBase = `http://localhost:${puerto}/`;
+
+// Argumento opcional: ninguno (jugador), `primera` o `mercado`.
+const argumento = process.argv[2];
+const argumentos = ['primera', 'mercado'];
+if (argumento !== undefined && !argumentos.includes(argumento)) {
+  console.error(
+    `Argumento desconocido: "${argumento}". Uso: npm run captura [-- primera|mercado]`,
+  );
+  process.exit(1);
+}
+const nombreFichero =
+  argumento === undefined ? 'captura.png' : `captura-${argumento}.png`;
+const destino = join(raiz, 'capturas', nombreFichero);
+
+// La vista de revisión (`src/escena/vista-revision.ts`) se pide en la URL:
+// así la foto del mercado sale SIEMPRE desde el mismo sitio, sin depender
+// de lo que tarde el vuelo libre (con SwiftShader los fotogramas van a
+// ~10/s y por eso los pulsos de teclas desembocaban en sitios distintos).
+//   camara=4,3,-27 → a la altura de los ojos, en el centro del mercado y
+//                    a la derecha del árbol del patio (que está en 0,−28:
+//                    si la cámara sale en 0, sale DENTRO de la copa).
+//   giro=90         → mirando a +X, que es donde está la juguetería; los
+//                    puestos de z = −24 y z = −30 enmarcan la fachada.
+const url =
+  argumento === 'mercado' ? `${urlBase}?camara=4,3,-27&giro=90` : urlBase;
 
 // Se arranca el binario de Vite con node directamente (sin shell): evita el
 // aviso DEP0190 de Node y funciona igual en Windows y en Linux.
+// `--bypass-lock`: la captura usa el puerto 5199, pero Vite bloquea el
+// arranque si hay otro servidor del proyecto (el `npm run dev` que tenga
+// abierto el usuario). Sin esta bandera la captura falla siempre que se
+// está revisando el juego en el navegador.
 const viteBin = join(raiz, 'node_modules', 'vite', 'bin', 'vite.js');
 const servidor = spawn(
   process.execPath,
-  [viteBin, '--port', String(puerto), '--strictPort'],
+  [viteBin, '--port', String(puerto), '--strictPort', '--bypass-lock'],
   { cwd: raiz, stdio: 'ignore' },
 );
 
@@ -80,6 +113,59 @@ try {
   });
   if (lienzo.ancho === 0 || lienzo.alto === 0) {
     throw new Error(`Lienzo WebGL inválido: ${JSON.stringify(lienzo)}`);
+  }
+
+  if (argumento === 'primera') {
+    // Se pulsa el botón de ajustes (`src/ui/ajustes.ts`) y se dejan dos
+    // fotogramas para que la cámara nueva llegue al compositor.
+    await pagina.click('[data-ajuste="camara"]');
+    // Comprobación de que el clic ha hecho efecto: si no, la foto saldría
+    // en tercera persona diciendo que es de primera.
+    const etiqueta = await pagina.$eval(
+      '[data-ajuste="camara"]',
+      (elemento) => elemento.textContent ?? '',
+    );
+    if (!etiqueta.includes('primera')) {
+      throw new Error(`El botón de cámara no cambió (sigue en "${etiqueta}")`);
+    }
+    // Dos fotogramas y además una espera: con SwiftShader (sin GPU) el
+    // lienzo puede llegar un fotograma tarde al compositor y la foto
+    // saldría con la cámara anterior aunque el juego ya haya cambiado.
+    await pagina.evaluate(
+      () =>
+        new Promise((resolver) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => setTimeout(resolver, 250)),
+          ),
+        ),
+    );
+  }
+
+  if (argumento === 'mercado') {
+    // La posición ya viene dada por la URL (vista de revisión): solo
+    // hay que entrar en la vista libre para que la cámara la coja.
+    await pagina.keyboard.press('KeyV');
+    // Comprobación: si V no ha hecho efecto, la foto saldría en tercera
+    // persona y no se vería la tienda.
+    const estado = await pagina.evaluate(() => ({
+      busca: location.search,
+      libre: [...document.querySelectorAll('.ayuda-vuelo')].some(
+        (elemento) =>
+          !elemento.hidden &&
+          (elemento.textContent ?? '').includes('Vista libre'),
+      ),
+    }));
+    if (!estado.libre) {
+      throw new Error(`La vista libre no se activó (URL: "${estado.busca}")`);
+    }
+    await pagina.evaluate(
+      () =>
+        new Promise((resolver) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => setTimeout(resolver, 250)),
+          ),
+        ),
+    );
   }
 
   if (!existsSync(join(raiz, 'capturas'))) {

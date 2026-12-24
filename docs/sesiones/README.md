@@ -17,9 +17,10 @@
 | Fichero | Sesión | Tema | Estado |
 |---|---|---|---|
 | [sesion-00](sesion-00-cierre-de-alcance.md) | S00 | Cierre de alcance y documentación | ✅ |
-| [sesion-01](sesion-01-proyecto-y-escena.md) | S01 | Proyecto montado + escena + captura | ⬜ |
-| [sesion-02](sesion-02-blockout-nivel-1.md) | S02 | Blockout del nivel 1 (templo) | ⬜ |
-| [sesion-03](sesion-03-personaje-y-camara.md) | S03 | Personaje, controles y cámara dual | ⬜ |
+| [sesion-01](sesion-01-proyecto-y-escena.md) | S01 | Proyecto montado + escena + captura | ✅ |
+| [sesion-02](sesion-02-blockout-nivel-1.md) | S02 | Blockout del nivel 1 (templo) | ✅ |
+| [sesion-03](sesion-03-personaje-y-camara.md) | S03 | Personaje, controles y cámara dual | ✅ |
+| [sesion-03b](sesion-03b-personaje-cartoon.md) | S03b | Personaje cartoon (Tavi + humano) | 🔄 |
 | [sesion-04](sesion-04-fisicas-rapier.md) | S04 | Físicas con Rapier | ⬜ |
 | [sesion-05](sesion-05-reglas-y-pruebas.md) | S05 | Reglas de carrera + pruebas Vitest | ⬜ |
 | [sesion-06](sesion-06-rivales-y-marcador.md) | S06 | Rivales de prueba + marcador | ⬜ |

@@ -7,6 +7,8 @@
  * de números sueltos.
  */
 import type { Caja, Marca, Movimiento, Punto3, TipoMarca } from './tipos';
+import type { IdModelo } from './modelos';
+import type { IdTextura } from './texturas';
 
 /**
  * Caja colocada por su CENTRO.
@@ -166,4 +168,29 @@ export function fila(
   funcion: (indice: number) => Caja,
 ): Caja[] {
   return Array.from({ length: cantidad }, (_vacio, indice) => funcion(indice));
+}
+
+/**
+ * Las mismas cajas con una textura del catálogo. Sirve para texturizar un
+ * bloque entero (los suelos, los muros) de una sola vez, sin repetir el
+ * campo `textura` en cada línea (D014: código repetido, a una función).
+ */
+export function texturar(cajas: Caja[], textura: IdTextura): Caja[] {
+  return cajas.map((caja) => ({ ...caja, textura }));
+}
+
+/**
+ * La misma pieza dibujada con un modelo GLB del catálogo (`modelos.ts`:
+ * roca, árbol, barril...) en vez de con una caja. Es el equivalente a
+ * `texturar` para no repetir el campo en cada línea (D014).
+ *
+ * @param rotacionY giro en radianes; sirve para que diez piezas iguales no
+ *   queden todas igual orientadas
+ */
+export function modelar(
+  pieza: Caja,
+  modelo: IdModelo,
+  rotacionY?: number,
+): Caja {
+  return { ...pieza, modelo, rotacionY };
 }

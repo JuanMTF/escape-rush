@@ -32,12 +32,20 @@
 | D020 | Obstáculos nivel 1 | **Tramos 1 y 2** aprobados para el blockout S02: (1) ropa con viento + caídas con sombra + animal; (2) piedras + losa resbaladiza + manada. Tramos 3-4 se deciden al construirlos | **Aprobada** 2026-12-17 | [ADR-0010](adr/0010-obstaculos-tramos-1-y-2.md) |
 | D021 | Commits | El agente **propone** el commit (mensaje + ficheros) y el usuario lo **revisa y aprueba** antes de hacer commit/push: sin aprobación, no se sube nada | **Aprobada** 2026-12-18 | [ADR-0011](adr/0011-commits-revisados-por-usuario.md) |
 | D022 | Mapa como datos | Módulo `mapa/` en capas (tipos/trayectorias/auxiliares puros → `nivel-1.ts` solo datos → `cargador.ts` único que dibuja) con `validarNivel()` (sin agujeros) y **figuras de escala** de 1,7 m contra `CONFIG` | **Aprobada** 2026-12-18 | [ADR-0012](adr/0012-mapa-datos-con-validacion.md) |
+| D023 | Fachadas | Tono de la calle: **"calle con tiendas"** — piezas finas con cartel/ventana/toldo pegadas a los muros (`FACHADAS`), sustituibles sin tocar el mapa | **Aprobada** 2026-12-21 | [ADR-0013](adr/0013-fachadas-calle-con-tiendas.md) |
+| D024 | Marcas del suelo | Colores con significado (amarillo salida, azul checkpoints, violeta sala, verde flecha, negro aviso); checkpoints como **cilindros de niebla** de 4 m; **flecha verde parpadeante** a +Z; **se quita el disco blanco de la meta** | **Aprobada** 2026-12-21 | [ADR-0014](adr/0014-marcas-suelo-colores-niebla-flecha.md) |
+| D025 | Hueco roto | Muro del fondo troceado con **hueco irregular** (pasillo 4,8 m, dintel dentado, escombros) + nuevo tipo **`Paso`** declarado en `nivel.pasos` que la validación respeta; meta = último checkpoint | **Aprobada** 2026-12-21 | [ADR-0015](adr/0015-hueco-roto-y-pasos-de-validacion.md) |
+| D026 | Rocas | **Rodadura** (`rodaduraEn`: giran al avanzar), geometría redonda subdiv 3 (~320 triángulos) y **color por vértice** `COLOR_0` con manchas y luz cenital, todo con semilla fija | **Aprobada** 2026-12-21 | [ADR-0016](adr/0016-rocas-redondas-que-ruedan.md) |
+| D027 | Relleno y azar | **15 piezas** de relleno en `NATURALEZA` respetando zonas prohibidas + **azar con semilla** (`azar.ts`, LCG) que sortea solo los cruces de `recorrido` | **Aprobada** 2026-12-21 | [ADR-0017](adr/0017-relleno-y-azar-con-semilla.md) |
+| D028 | Físicas | **Rapier adelantado a la S03**: mundo + colisiones estáticas puras + controlador de cápsula; la S04 se queda con obstáculos que se mueven, caídas y muerte/vidas | **Aprobada** 2026-12-23 | [ADR-0018](adr/0018-fisicas-rapier-adelantadas-a-s03.md) |
+| D029 | Cámara (detalle) | Giro con **ratón + Q/E**; «Seguir» **opcional y en los dos modos**, **arrancando en «no»** (marea); velocidad de seguimiento bajada a **1,5 rad/s** (2026-12-23); vista de revisión por URL para las capturas | **Aprobada** 2026-12-23 | [ADR-0019](adr/0019-camara-dual-y-seguimiento.md) |
+| D030 | Personaje del jugador | **Tavi** (ficha 01), cartoon aventurero estilo Tadeo Jones, con el **detalle máximo que aguante el rendimiento** (8.000-15.000 triángulos con contorno, textura 1024², outline); modelado **por guion** en Blender y exportado a **GLB embebido** | **Aprobada** 2026-12-23 | [ADR-0020](adr/0020-personaje-tavi-y-pipeline-de-modelado.md) |
 
 ---
 
 ## Cómo se añade una decisión
 
-1. Se añade la fila con su ID siguiente (`D015`...) en estado `Propuesta`.
+1. Se añade la fila con su ID siguiente (`D030`...) en estado `Propuesta`.
 2. El agente pregunta al usuario y espera respuesta.
 3. Se crea el ADR en `adr/NNNN-titulo.md` con **contexto, decisión y
    consecuencias**, y la fila pasa a `Aprobada` con enlace.

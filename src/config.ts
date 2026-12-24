@@ -19,6 +19,52 @@ export const CONFIG = {
   alturaJugador: 1.7,
   /** Ancho de la cápsula de colisión del jugador, en metros. */
   anchoJugador: 0.6,
+  /* ──────────────────────── Personaje (S03) ───────────────────────── */
+
+  /** Radio de la cápsula del jugador, en metros (anchoJugador / 2). */
+  radioJugador: 0.3,
+  /** Velocidad máxima corriendo, en m/s. */
+  velocidadJugador: 6,
+  /** Aceleración en m/s²: cuánto tarda en llegar a la velocidad máxima. */
+  aceleracionJugador: 24,
+  /** Velocidad de salida del salto, en m/s (salta ~1,6 m con g=9,8). */
+  velocidadSalto: 5.6,
+  /** Giro máximo del personaje, en radianes por segundo. */
+  velocidadGiroJugador: 12,
+  /** Altura del ojo de la cámara sobre los pies, en metros. */
+  alturaOjoJugador: 1.5,
+  /** Distancia de la cámara de tercera persona al personaje, en metros. */
+  distanciaCamaraTercera: 4.5,
+  /** Seguimiento de la cámara: cuánto se acerca por segundo (lerp). */
+  suavidadCamara: 12,
+  /** Inclinación máxima de la cámara del personaje, en grados. */
+  inclinacionMaximaCamara: 60,
+  /** Inclinación al arrancar: negativa = cámara por encima de la cabeza. */
+  inclinacionCamaraInicial: -7,
+  /** Cota mínima de la cámara sobre los pies: no puede ir bajo el suelo. */
+  alturaMinimaCamara: 0.5,
+  /** Giro de la cámara con las teclas Q/E, en radianes por segundo. */
+  velocidadGiroCamaraTeclas: 2.4,
+  /**
+   * A qué velocidad (rad/s) se acerca la cámara al giro del personaje
+   * cuando está en modo seguimiento (S03). Por debajo del giro del cuerpo
+   * (12) para que la cámara llegue detrás y no le gire el cuello, y
+   * también por debajo de las teclas Q/E (2,4): el seguimiento automático
+   * nunca debe ganarle las manos al jugador.
+   *
+   * Estaba en 6 y el usuario pidió bajarlo (2026-12-23): "marea y te
+   * lleva donde no quieres". A 1,5 da media vuelta en ~2 s.
+   */
+  velocidadSeguimientoCamara: 1.5,
+  /** Paso mínimo que la cápsula salta sola (bordes de 20 cm), en metros. */
+  saltoAutomatico: 0.3,
+  /** Ángulo máximo que la cápsula puede subir sin resbalar, en grados. */
+  pendienteMaxima: 50,
+  /** Ángulo a partir del cual la cápsula RESBALA en vez de aguantar. */
+  pendienteResbaladiza: 55,
+  /** Pellejo entre la cápsula y el muro: si es 0, se queda pegada. */
+  separacionColision: 0.02,
+
   /** Cielo de la escena (color en hexadecimal). */
   colorCielo: 0x87ceeb,
   /** Intensidad de la luz solar direccional. */

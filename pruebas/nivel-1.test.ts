@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
 import { NIVEL_1 } from '../src/mapa/nivel-1';
+import { TEXTURAS } from '../src/mapa/texturas';
 import { validarNivel } from '../src/mapa/validacion';
+import type { Caja } from '../src/mapa/tipos';
 
 /**
  * Estas pruebas son el "check" de que el mapa se recorre de principio a
@@ -13,11 +15,14 @@ describe('nivel 1 · validación', () => {
     expect(validarNivel(NIVEL_1)).toEqual([]);
   });
 
-  it('hay exactamente una salida y una meta', () => {
+  it('hay exactamente una salida y cuatro checkpoints', () => {
     const salidas = NIVEL_1.marcas.filter((m) => m.tipo === 'salida');
-    const metas = NIVEL_1.marcas.filter((m) => m.tipo === 'meta');
+    const checkpoints = NIVEL_1.marcas.filter((m) => m.tipo === 'checkpoint');
     expect(salidas).toHaveLength(1);
-    expect(metas).toHaveLength(1);
+    // z = 66 (fin tramo 1), 108 (mitad tramo 2), 150 (fin tramo 2) y 176
+    // (hueco roto): desde 2026-12-21 la meta ya no es un disco blanco,
+    // es el último checkpoint (petición del usuario).
+    expect(checkpoints).toHaveLength(4);
   });
 
   it('hay al menos dos checkpoints y una sala de puzle', () => {
@@ -27,13 +32,53 @@ describe('nivel 1 · validación', () => {
     expect(NIVEL_1.marcas.some((m) => m.tipo === 'sala')).toBe(true);
   });
 
-  it('la meta está al final del recorrido, no al principio', () => {
+  it('el checkpoint final está al final del recorrido, no al principio', () => {
     const salida = NIVEL_1.marcas.find((m) => m.tipo === 'salida');
-    const meta = NIVEL_1.marcas.find((m) => m.tipo === 'meta');
-    if (salida === undefined || meta === undefined) {
-      throw new Error('Faltan la salida o la meta en el nivel 1');
+    const final = NIVEL_1.marcas.find((m) => m.id === 'checkpoint-final');
+    if (salida === undefined || final === undefined) {
+      throw new Error('Faltan la salida o el checkpoint final en el nivel 1');
     }
-    expect(meta.posicion.z).toBeGreaterThan(salida.posicion.z + 100);
+    expect(final.tipo).toBe('checkpoint');
+    expect(final.posicion.z).toBeGreaterThan(salida.posicion.z + 100);
+  });
+
+  it('el fondo de la sala deja el hueco roto: pasillo de 4,8 m y dintel alto', () => {
+    // Petición del usuario 2026-12-21: "yo pondría un hueco irregular
+    // como si se hubiera roto la pared para pasar al otro nivel".
+    const izq = NIVEL_1.estructura.find((c) => c.id === 'muro-sala-fondo-izq');
+    const der = NIVEL_1.estructura.find((c) => c.id === 'muro-sala-fondo-der');
+    expect(izq).toBeDefined();
+    expect(der).toBeDefined();
+    // El muro continuo de 22 m ya no existe: quedan dos tramos.
+    expect(NIVEL_1.estructura.some((c) => c.id === 'muro-sala-fondo')).toBe(
+      false,
+    );
+    // Entre sus bordes hay 4,8 m de pasillo a ras de suelo.
+    const bordeIzq = (izq?.posicion.x ?? 0) + (izq?.tamaño.x ?? 0) / 2;
+    const bordeDer = (der?.posicion.x ?? 0) - (der?.tamaño.x ?? 0) / 2;
+    expect(bordeDer - bordeIzq).toBeCloseTo(4.8, 5);
+    // El dintel del hueco empieza por encima de la cabeza del jugador
+    // (CONFIG.alturaJugador = 1,7 m): no se da el testigo con él.
+    const dinteles = NIVEL_1.estructura.filter((c) =>
+      c.id.startsWith('hueco-dintel'),
+    );
+    expect(dinteles).toHaveLength(4);
+    for (const dintel of dinteles) {
+      const base = dintel.posicion.y - dintel.tamaño.y / 2;
+      expect(base).toBeGreaterThan(CONFIG.alturaJugador);
+    }
+    // Y hay escombros del desprendimiento en el suelo.
+    const escombros = NIVEL_1.estructura.filter((c) =>
+      c.id.startsWith('hueco-escombro'),
+    );
+    expect(escombros.length).toBeGreaterThanOrEqual(3);
+    // El hueco está DECLARADO como paso intencionado: sin eso, la
+    // validación de bordes (arriba) se quejaría de que falta muro.
+    expect(NIVEL_1.pasos?.map((p) => p.id)).toEqual(['paso-hueco-sala']);
+    const sinPaso = { ...NIVEL_1, pasos: [] };
+    expect(validarNivel(sinPaso)).toContain(
+      'borde sin muro en "suelo-sala": (0, 180)',
+    );
   });
 
   it('cada obstáculo lleva un movimiento con ciclo positivo', () => {
@@ -58,6 +103,52 @@ describe('nivel 1 · validación', () => {
           Math.abs(o.movimiento.base.z - aviso.posicion.z) < 0.01,
       );
       expect(hayDebajo).toBe(true);
+    }
+  });
+
+  it('las sombras de aviso están ligadas a su piedra', () => {
+    const avisos = NIVEL_1.marcas.filter((m) => m.tipo === 'aviso');
+    expect(avisos.length).toBeGreaterThan(0);
+    for (const aviso of avisos) {
+      const piedra = NIVEL_1.obstaculos.find((o) => o.id === aviso.vinculo);
+      // Sin vínculo la sombra se quedaría clavada en el suelo para siempre.
+      expect(piedra).toBeDefined();
+      expect(piedra?.movimiento?.tipo).toBe('cicloVertical');
+    }
+  });
+
+  it('hay un solo animal que cruza: el resto de cruces son rocas', () => {
+    const cruces = NIVEL_1.obstaculos.filter(
+      (o) => o.movimiento?.tipo === 'recorrido',
+    );
+    const animales = cruces.filter((o) => o.modelo === 'animal');
+    expect(animales).toHaveLength(1);
+    for (const pieza of cruces) {
+      if (pieza.modelo !== 'animal') expect(pieza.modelo).toBe('roca-grande');
+    }
+  });
+
+  it('las rocas que cruzan ruedan y el jabalí no (él anda, no rueda)', () => {
+    // Petición del usuario 2026-12-21: "las rocas que van por el suelo
+    // deben rodar, no arrastrarse". `rodar` es un dato; el giro lo
+    // calcula `rodaduraEn` (pruebas/trayectorias.test.ts).
+    const cruces = NIVEL_1.obstaculos.filter(
+      (o) => o.movimiento?.tipo === 'recorrido',
+    );
+    const rocas = cruces.filter((o) => o.modelo === 'roca-grande');
+    expect(rocas.length).toBeGreaterThan(0);
+    for (const roca of rocas) {
+      const movimiento = roca.movimiento;
+      expect(movimiento?.tipo).toBe('recorrido');
+      if (movimiento?.tipo === 'recorrido') {
+        expect(movimiento.rodar, roca.id).toBe(true);
+      }
+    }
+    const animal = cruces.find((o) => o.modelo === 'animal');
+    const movimientoAnimal = animal?.movimiento;
+    expect(movimientoAnimal?.tipo).toBe('recorrido');
+    if (movimientoAnimal?.tipo === 'recorrido') {
+      expect(movimientoAnimal.rodar).toBeUndefined();
     }
   });
 
@@ -162,6 +253,109 @@ describe('nivel 1 · escala del jugador', () => {
             (otra.tamaño.y + figura.tamaño.y) / 2,
       );
       expect(choca).toBe(false);
+    }
+  });
+});
+
+/**
+ * Las fachadas (D023, "calle con tiendas") son piezas finas pegadas a los
+ * muros con una textura `estirada` (la imagen ES la pieza: un cartel con
+ * su texto). Estas pruebas comprueban lo que a simple vista se descubre
+ * tarde: un toldo a la altura de la cabeza o una tienda dentro del carril.
+ */
+describe('nivel 1 · fachadas (D023)', () => {
+  /** Piezas dibujadas con una imagen-pieza en vez de con un patrón. */
+  const fachadas = NIVEL_1.estructura.filter(
+    (c) => c.textura !== undefined && TEXTURAS[c.textura].estirada === true,
+  );
+
+  /** ¿Dos cajas se solapan en los tres ejes? */
+  const solapan = (a: Caja, b: Caja): boolean =>
+    Math.abs(a.posicion.x - b.posicion.x) < (a.tamaño.x + b.tamaño.x) / 2 &&
+    Math.abs(a.posicion.y - b.posicion.y) < (a.tamaño.y + b.tamaño.y) / 2 &&
+    Math.abs(a.posicion.z - b.posicion.z) < (a.tamaño.z + b.tamaño.z) / 2;
+
+  it('hay fachadas en las cuatro zonas del circuito', () => {
+    expect(fachadas.length).toBeGreaterThanOrEqual(30);
+    const zonas: [string, number, number][] = [
+      ['lobby', -40, 0],
+      ['tramo 1', 0, 66],
+      ['tramo 2', 66, 150],
+      ['sala', 150, 181],
+    ];
+    for (const [nombre, desde, hasta] of zonas) {
+      const hay = fachadas.some(
+        (f) => f.posicion.z >= desde && f.posicion.z <= hasta,
+      );
+      expect(hay, `fachadas en el ${nombre}`).toBe(true);
+    }
+  });
+
+  it('los toldos quedan por encima de la cabeza del jugador', () => {
+    const toldos = fachadas.filter((f) => f.textura === 'toldo-rayas');
+    expect(toldos.length).toBeGreaterThan(0);
+    for (const toldo of toldos) {
+      // Si no, el jugador de 1,7 m se daría de bruces con la tienda.
+      const bordeInferior = toldo.posicion.y - toldo.tamaño.y / 2;
+      expect(bordeInferior).toBeGreaterThan(CONFIG.alturaJugador);
+    }
+  });
+
+  it('las fachadas de los corredores dejan el paso libre', () => {
+    // Pegadas al muro y sin bajar de |x| = 4,5: la calle se queda con
+    // 9 m de paso para un jugador de 0,6 m de ancho.
+    const corredor = fachadas.filter(
+      (f) => f.id.includes('-t1-') || f.id.includes('-t2-'),
+    );
+    expect(corredor.length).toBeGreaterThan(0);
+    for (const pieza of corredor) {
+      const bordeInterno = Math.min(
+        Math.abs(pieza.posicion.x - pieza.tamaño.x / 2),
+        Math.abs(pieza.posicion.x + pieza.tamaño.x / 2),
+      );
+      expect(bordeInterno).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('ninguna fachada se mete dentro de un obstáculo', () => {
+    // Un toldo atravesando una piedra que cae se vería mal y haría
+    // imposible esquivarla por ese lado.
+    for (const pieza of fachadas) {
+      for (const obstaculo of NIVEL_1.obstaculos) {
+        expect(
+          solapan(pieza, obstaculo),
+          `${pieza.id} solapa con ${obstaculo.id}`,
+        ).toBe(false);
+      }
+    }
+  });
+
+  it('ninguna tienda del mercado queda tapada por un puesto', () => {
+    // Petición del usuario (2026-12-22): "la puerta de la juguetería está
+    // tapada por una parada". Los muros del mercado van en Z, así que lo
+    // que importa es si comparten Z: si comparten, el toldo del puesto
+    // queda por delante y la tienda no se ve desde la plaza.
+    const enZ = (c: Caja): [number, number] => [
+      c.posicion.z - c.tamaño.z / 2,
+      c.posicion.z + c.tamaño.z / 2,
+    ];
+    const tiendas = NIVEL_1.estructura.filter(
+      (c) => c.id.startsWith('lobby-') || c.id.startsWith('fachada-lobby-'),
+    );
+    const puestos = NIVEL_1.estructura.filter((c) =>
+      c.id.startsWith('puesto-'),
+    );
+    expect(tiendas.length).toBeGreaterThan(0);
+    expect(puestos.length).toBeGreaterThan(0);
+
+    for (const tienda of tiendas) {
+      const [desdeTienda, hastaTienda] = enZ(tienda);
+      for (const puesto of puestos) {
+        const [desdePuesto, hastaPuesto] = enZ(puesto);
+        const comparten =
+          desdeTienda < hastaPuesto && desdePuesto < hastaTienda;
+        expect(comparten, `${tienda.id} tapada por ${puesto.id}`).toBe(false);
+      }
     }
   });
 });

@@ -4,9 +4,10 @@
  * Comprueba las cosas que "un nivel puede verse bien y ser imposible"
  * (referencias-s02.md §2): que el recorrido se pueda recorrer de
  * principio a fin sin caerse a un hueco, y que los datos no tengan
- * errores tontos (ids repetidos, tamaños negativos, meta sin salida...).
+ * errores tontos (ids repetidos, tamaños negativos, checkpoint final
+ * sin salida...).
  */
-import type { Caja, Nivel } from './tipos';
+import type { Caja, Nivel, Paso } from './tipos';
 
 /** Los suelos pueden tocarse hasta por este margen (en metros). */
 const TOLERANCIA_TOQUE = 0.01;
@@ -26,6 +27,7 @@ export function validarNivel(nivel: Nivel): string[] {
   problemas.push(...comprobarCajas(nivel.suelos, 'suelo'));
   problemas.push(...comprobarCajas(nivel.estructura, 'estructura'));
   problemas.push(...comprobarCajas(nivel.obstaculos, 'obstáculo', true));
+  problemas.push(...comprobarPasos(nivel.pasos ?? []));
   problemas.push(...comprobarMarcas(nivel));
   problemas.push(...comprobarMovimientos(nivel));
 
@@ -33,7 +35,9 @@ export function validarNivel(nivel: Nivel): string[] {
     problemas.push(...comprobarContinuidad(nivel.suelos));
   }
 
-  problemas.push(...comprobarBordes(nivel.suelos, nivel.estructura));
+  problemas.push(
+    ...comprobarBordes(nivel.suelos, nivel.estructura, nivel.pasos ?? []),
+  );
 
   return problemas;
 }
@@ -52,6 +56,7 @@ function comprobarIds(nivel: Nivel): string[] {
   nivel.estructura.forEach((c) => revisar(c.id));
   nivel.obstaculos.forEach((c) => revisar(c.id));
   nivel.marcas.forEach((m) => revisar(m.id));
+  (nivel.pasos ?? []).forEach((p) => revisar(p.id));
 
   return duplicados.map((id) => `id repetido: "${id}"`);
 }
@@ -88,8 +93,12 @@ function comprobarCajas(
 }
 
 /**
- * Tiene que haber exactamente una salida y una meta, al menos un
- * checkpoint, y la meta no puede estar en el mismo sitio que la salida.
+ * Tiene que haber exactamente una salida, al menos un checkpoint, y el
+ * checkpoint más lejano (el final) no puede estar encima de la salida.
+ *
+ * Ojo: antes había una marca `meta` aparte; el usuario la quitó
+ * (2026-12-21, "el circulo blanco lo quitas"). La meta es ahora el hueco
+ * roto de la pared del fondo y quien la marca es el último checkpoint.
  */
 function comprobarMarcas(nivel: Nivel): string[] {
   const problemas: string[] = [];
@@ -97,23 +106,29 @@ function comprobarMarcas(nivel: Nivel): string[] {
     nivel.marcas.filter((m) => m.tipo === tipo).length;
 
   const salidas = contar('salida');
-  const metas = contar('meta');
   const checkpoints = contar('checkpoint');
 
   if (salidas !== 1) problemas.push(`debe haber 1 salida, hay ${salidas}`);
-  if (metas !== 1) problemas.push(`debe haber 1 meta, hay ${metas}`);
   if (checkpoints < 1) {
     problemas.push(`debe haber al menos 1 checkpoint, hay ${checkpoints}`);
   }
 
   const salida = nivel.marcas.find((m) => m.tipo === 'salida');
-  const meta = nivel.marcas.find((m) => m.tipo === 'meta');
-  if (salida !== undefined && meta !== undefined) {
-    const distancia = Math.hypot(
-      salida.posicion.x - meta.posicion.x,
-      salida.posicion.z - meta.posicion.z,
-    );
-    if (distancia < 1) problemas.push('la meta está encima de la salida');
+  if (salida !== undefined && checkpoints > 0) {
+    let lejana = 0;
+    for (const marca of nivel.marcas) {
+      if (marca.tipo !== 'checkpoint') continue;
+      lejana = Math.max(
+        lejana,
+        Math.hypot(
+          salida.posicion.x - marca.posicion.x,
+          salida.posicion.z - marca.posicion.z,
+        ),
+      );
+    }
+    if (lejana < 1) {
+      problemas.push('el checkpoint final está encima de la salida');
+    }
   }
 
   for (const marca of nivel.marcas) {
@@ -234,9 +249,15 @@ function limites(
  * caería al vacío sin que se vea nada raro en la pantalla.
  *
  * Se saltan los primeros y últimos metro de cada borde: en las esquinas
- * se cruzan dos muros y el muestreo daría falsos positivos.
+ * se cruzan dos muros y el muestreo daría falsos positivos. También se
+ * saltan los puntos que caen en un `Paso` declarado (el hueco roto del
+ * nivel 1): ahí el muro falta a propósito.
  */
-function comprobarBordes(suelos: Caja[], estructura: Caja[]): string[] {
+function comprobarBordes(
+  suelos: Caja[],
+  estructura: Caja[],
+  pasos: Paso[],
+): string[] {
   const problemas: string[] = [];
   const margenEsquina = 1;
   const paso = 1;
@@ -297,6 +318,10 @@ function comprobarBordes(suelos: Caja[], estructura: Caja[]): string[] {
         // Si por ahí hay suelo, el recorrido sigue: no hace falta muro.
         if (contienePunto(suelos, fuera)) continue;
 
+        // Un paso intencionado (hueco roto, puerta) abre el borde a
+        // propósito: tampoco exige muro.
+        if (dentroDePaso(pasos, punto, borde.eje)) continue;
+
         const dentro = {
           x: punto.x - borde.salida.x * distanciaBorde,
           z: punto.z - borde.salida.z * distanciaBorde,
@@ -311,6 +336,47 @@ function comprobarBordes(suelos: Caja[], estructura: Caja[]): string[] {
   }
 
   return problemas;
+}
+
+/** Los pasos necesitan ancho positivo y coordenadas finitas. */
+function comprobarPasos(pasos: Paso[]): string[] {
+  const problemas: string[] = [];
+
+  for (const paso of pasos) {
+    if (!(paso.ancho > 0)) {
+      problemas.push(`paso "${paso.id}": ancho no positivo (${paso.ancho})`);
+    }
+    const p = paso.posicion;
+    if (![p.x, p.y, p.z, paso.ancho].every(Number.isFinite)) {
+      problemas.push(`paso "${paso.id}": coordenada no finita`);
+    }
+  }
+
+  return problemas;
+}
+
+/**
+ * ¿Este punto del borde cae dentro de un paso intencionado? El paso va
+ * declarado sobre la línea del borde (misma coordenada perpendicular, con
+ * un margen de 5 cm) y su `ancho` mide lo que abre a lo largo de ese
+ * borde, sea horizontal o vertical.
+ */
+function dentroDePaso(
+  pasos: Paso[],
+  punto: { x: number; z: number },
+  eje: 'x' | 'z',
+): boolean {
+  const margen = 0.05;
+  return pasos.some((paso) => {
+    const aLoLargo = eje === 'x' ? punto.x : punto.z;
+    const perpendicular = eje === 'x' ? punto.z : punto.x;
+    const centro = eje === 'x' ? paso.posicion.x : paso.posicion.z;
+    const centroPerpendicular = eje === 'x' ? paso.posicion.z : paso.posicion.x;
+    return (
+      Math.abs(perpendicular - centroPerpendicular) <= margen &&
+      Math.abs(aLoLargo - centro) <= paso.ancho / 2 + margen
+    );
+  });
 }
 
 /** ¿Hay algún suelo que pase por debajo de este punto del plano? */

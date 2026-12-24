@@ -7,16 +7,23 @@
 
 ## Estado actual
 
-- **Fecha:** 2026-12-18 (viernes) · **al cerrar jornada**
-- **Sesión:** S02 · Blockout del nivel 1 (templo) → **✅ terminada**
-  (adelantada un día: la planificada era sáb 19-12)
-- **Siguiente sesión:** **S03 · Personaje, controles y cámara dual**
-  (dom 20-12, ver `plan-2027-01-07.md`)
+- **Fecha:** 2026-12-24 (jueves) · **al mediodía**
+- **Sesión:** **S03b · Personaje cartoon (Tavi)** → **🔄 en curso**
+  (23-12: comparación y elección; 24-12: textura, contorno, rig y
+  animaciones **cerrados**, 9 posas miradas; **falta**: GLB + carga en
+  el juego + captura de cierre).
+- **Siguiente sesión:** **S04 · Obstáculos que se mueven + caídas y
+  muerte/vidas** (no se empieza hasta cerrar la S03b; ver
+  `plan-2027-01-07.md`).
+- **Checks de hoy (24-12), todos en verde:** `typecheck` ✅ · `lint` ✅ ·
+  `format:check` ✅ · `pruebas` ✅ (140) · `build` ✅ · `captura` ✅
+  **mirada** (tercera persona con cápsula provisional, sin errores en
+  consola).
 - **Diseño:** `diseno.md` **APROBADO** por el usuario (2026-12-16).
 - **Decisiones abiertas (no bloquean):** D001 (nombre), D002 (modo),
   D006 (estatuas), D007 (cooperación), D008 (táctil), D009 (red),
-  D011 (cámara/texturas por jugador), **D022** (mapa como datos,
-  `Propuesta` → necesita aprobación del usuario).
+  D011 (cámara/texturas por jugador). **D030 (personaje Tavi) añadida
+  2026-12-24 con ADR-0020.**
 - **git en marcha (2026-12-18):** repo público `JuanMTF/escape-rush`,
   rama `main`. Flujo acordado y anotado como **D021/ADR-0011**: el agente
   propone el commit (mensaje + ficheros) y el usuario lo revisa y aprueba
@@ -30,16 +37,16 @@
   cargador), nivel 1 blockout de ~190 m con lobby-mercado, tramos 1-2,
   sala del puzle y meta provisional; cámara de vuelo libre; **35 pruebas**
   (24 nuevas, incluidas las de escala del jugador); ADR-0011 y ADR-0012.
-- **Ficheros tocados hoy (S02):** `src/config.ts`, `src/main.ts`,
-  `src/escena/{escena,camara-vuelo}.ts`, `src/ui/ayuda-vuelo.ts`
-  (nuevo), `src/mapa/{tipos,trayectorias,auxiliares,validacion,paleta,
-  nivel-1,cargador,marcadores}.ts` (nuevos), `index.html` (rótulo de
-  ayuda), `pruebas/{nivel-1,trayectorias,logica}.test.ts`,
-  `capturas/captura.png`, `docs/decisiones.md` (D021-D022),
-  `docs/adr/0011-*` y `0012-*` (nuevos),
-  `docs/sesiones/sesion-02-*.md`, `docs/progreso.md`,
-  `docs/prompts.md`; borrado `docs/Nuevo Documento de texto.txt` (vacío,
-  se coló en el commit inicial).
+- **S03 (2026-12-23):** entrada → intención → movimiento con Rapier,
+  cámara dual con ajustes, vista de revisión por URL; **140 pruebas**;
+  ADR-0018 (Rapier adelantado) y ADR-0019 (cámara).
+- **Ficheros tocados hoy (S03b):** `herramientas/personaje_comparacion.py`,
+  `personaje_tavi.py`, `personaje_textura.py`, `personaje_rig.py`
+  (nuevos), `public/modelos/tavi-textura.png`, `capturas/tavi-*.png`
+  (nuevos), `.gitignore` (ignora `__pycache__/` y `*.blend1`),
+  `docs/decisiones.md` (D030), `docs/adr/0020-*` (nuevo),
+  `docs/sesiones/sesion-03b-*` (nuevo), `docs/progreso.md`,
+  `docs/plan-2027-01-07.md`.
 
 ## Estado de las sesiones
 
@@ -48,8 +55,9 @@
 | S00 | Cierre de alcance y docs | ✅ |
 | S01 | Proyecto montado + escena + captura | ✅ |
 | S02 | Blockout del nivel 1 (templo) | ✅ |
-| S03 | Personaje, controles, cámara dual | ⬜ pendiente |
-| S04 | Físicas (Rapier) | ⬜ pendiente |
+| S03 | Personaje, controles, cámara dual | ✅ |
+| S03b | Personaje cartoon: Tavi a GLB | 🔄 en curso (falta GLB + juego) |
+| S04 | Obstáculos que se mueven + caídas y muerte/vidas | ⬜ pendiente |
 | S05 | Reglas + pruebas Vitest | ⬜ pendiente |
 | S06 | Rivales de prueba + marcador | ⬜ pendiente |
 | S07 | Integración sesión 4 completa + docs | ⬜ pendiente |
@@ -70,43 +78,47 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
 
 ## Revisión de la mañana (antes de empezar)
 
-- [ ] Leer este fichero y la última checklist de `sesiones/`.
-- [ ] Mirar los **avisos del usuario** desde la última sesión.
-- [ ] Comprobar que los checks del cierre anterior siguen en verde
+- [x] Leer este fichero y la última checklist de `sesiones/` (24-12).
+- [x] Mirar los **avisos del usuario** desde la última sesión (24-12:
+       sin avisos nuevos; sí la orden de cerrar todo antes de seguir).
+- [x] Comprobar que los checks del cierre anterior siguen en verde
       (`typecheck`, `pruebas`, `build`) — **a veces hay que repetir**:
-      verificar antes de dar por bueno o por roto lo de ayer.
-- [ ] Si algo quedó a medias, es lo **primero** de hoy; avisar si no se
-      puede retomar.
+      verificar antes de dar por bueno o por roto lo de ayer → **24-12:
+      los 6 checks repetidos, todos en verde**.
+- [x] Si algo quedó a medias, es lo **primero** de hoy; avisar si no se
+      puede retomar → 24-12: lo primero fue arreglar los **pesos del
+      rig** (cara que desaparecía y mancha negra en las posas), ya
+      resuelto y con las 9 fotos miradas.
 
 ## Check de cierre de jornada (antes de "buenas noches")
 
-- [x] La sesión actual está marcada en su checklist (`sesiones/`) → S02 ✅.
+- [x] La sesión actual está marcada en su checklist (`sesiones/`) → S03 ✅
+      (hoy 2026-12-23: cámara dual cerrada, ver resumen abajo).
 - [x] `npm run typecheck` pasa → **verde**.
-- [x] `npm run pruebas` pasa → **verde**: 35 pruebas (4 de la S01 + 24
-      nuevas de trayectorias, validación del nivel y escala + 7 de
-      configuración/lógica).
+- [x] `npm run pruebas` pasa → **verde**: **140 pruebas** (10 ficheros:
+      entrada, cámara, controlador, colisiones, vista de revisión, nivel,
+      trayectorias, azar, cargador y lógica).
 - [x] `npm run build` pasa → **verde** (aviso de tamaño de chunk por
       three.js, pendiente de mirar en S14).
-- [x] `npm run captura` **mirada** → **verde**: recorrido completo con
-      salida (disco amarillo + figura magenta de escala) y meta (disco
-      blanco) y sala (violeta) al fondo, pirámide a la derecha, sin
-      errores en consola. Varias iteraciones de cámara hasta que se leyó
-      bien la escala del jugador.
+- [x] `npm run captura` **mirada** → **verde**: 3 fotos de hoy
+      (`captura.png` tercera con «Seguir: no», `captura-primera.png`
+      primera persona, `captura-mercado.png` fachada de la juguetería
+      visible entre puestos). Sin errores en consola.
 - [x] `npm run lint` pasa → **verde** (ESLint + typescript-eslint, D015).
 - [x] `npm run format:check` pasa → **verde** (Prettier, D015).
 - [x] Sin `any`, sin `@ts-ignore`, sin logs, sin código duplicado →
       `typecheck` estricto en verde y código revisado.
 - [x] `docs/progreso.md` refleja el estado real de hoy.
 - [x] Si algo quedó pendiente: está escrito **qué falta y el siguiente
-      paso exacto**, y se avisa al usuario → **D022 en estado Propuesta
-      (falta su aprobación)**; recorrido a mano pendiente; tramos 3-4 y
-      agua (D005) para S09-S12.
-- [x] Decisiones nuevas → `decisiones.md` + ADR → **D021** (commits
-      revisados por el usuario, ADR-0011, **aprobada**) y **D022** (mapa
-      como datos con validación y figuras de escala, ADR-0012,
-      **Propuesta**).
-- [x] Fichero colado borrado → `docs/Nuevo Documento de texto.txt`
-      (vacío, 0 líneas) eliminado.
+      paso exacto**, y se avisa al usuario → recorte de cámara con rayo
+      (S04/S07); S04 = obstáculos que se mueven + caídas y muerte/vidas;
+      S06 = puestos girados + mercancías; S06-S07 = personajes de
+      relleno; fuente en la `losa-resbaladiza`. **Commits y push: los hace
+      el usuario** (D021); la propuesta con la lista de ficheros se le
+      entrega al cerrar.
+- [x] Decisiones nuevas → `decisiones.md` + ADR → **D028** (Rapier en
+      S03, ADR-0018) y **D029** (cámara, ADR-0019) — **ambas aprobadas
+      por el usuario hoy (2026-12-23)**.
 
 > **A partir de hoy las cuatro casillas de checks son obligatorias** en cada
 > cierre (typecheck, pruebas, build, captura).
@@ -152,9 +164,78 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
   flotante; ropa tendida infranqueable (12 m a 2 m de alto) → 7 m con
   carril de 4 m y cinta a 1,4 m; pilono flotando sobre el hueco → z=−10;
   animales reposando dentro de los muros → recorrido recortado.
-- **Pendiente:** **D022 en `Propuesta`** (aprueba el usuario para
-  pasarla a `Aprobada`); recorrido a mano en el navegador; tramos 3-4 y
-  agua (D005) para S09-S12.
+- **Pendiente:** recorrido a mano en el navegador (`npm run dev`);
+  tramos 3-4 y agua (D005) para S09-S12. Commits y push **los hace el
+  usuario** (D021) con la propuesta entregada al cerrar.
 - **Próxima sesión:** S03 — personaje, controles y cámara dual (dom 20-12).
 
 *(Irá copiando aquí un resumen por sesión: hecho, pendiente, pruebas.)*
+
+### 2026-12-21 · Bloques de contenido del nivel 1 — ✅
+- **Hecho (5 bloques cerrados en un plan de 5 pasos):**
+  1. **Relleno de la calle**: 15 piezas nuevas en `NATURALEZA`
+     (barriles/arbustos/rocas en lobby y tramos 1-2) respetando las
+     zonas prohibidas.
+  2. **Checkpoints = cilindros de niebla** de 4 m (`materialNiebla`
+     compartido) que el jugador cruza (petición: "niebla de colores de
+     arriba a bajo... que lo cruzas").
+  3. **Hueco roto** en el fondo de la sala: muro troceado, dintel
+     dentado de 4 tramos + piedras sueltas + escombros, ventana central
+     fuera, y nuevo tipo **`Paso`** en los datos que la validación
+     respeta (sin él, vuelve el error `borde sin muro`: la regla no se
+     relajó).
+  4. **Checkpoint z=108** (mitad del tramo 2) + **flecha verde
+     parpadeante** a +Z delante de la salida (`parpadeoEn` pura en
+     `trayectorias.ts`, cableada en `animar()`).
+  5. **Cierre**: 4 fotos miradas (`2026-12-21-{lobby,tramo2,hueco,
+     flecha}.png`), docs D023-D027 + ADR-0013..0017 + enmienda D020.
+- **Checks:** `typecheck` ✅ · `pruebas` ✅ (69) · `build` ✅ ·
+  `captura` ✅ **mirada** (4 fotos).
+- **Cambio de regla de marcas:** ya no existe el tipo `'meta'` (el
+  disco blanco se quitó): la meta es el hueco roto, marcado por el
+  `checkpoint-final`. `comprobarMarcas` exige ahora 1 salida + ≥1
+  checkpoint con el más lejano lejos de la salida.
+- **Pendiente:** recorrido a mano en el navegador; tramos 3-4 y agua
+  (D005) para S09-S12; transición real al nivel 2 en S12.
+  **Commits y push: los hace el usuario** (D021).
+- **Herramientas:** se borraron los temporales `_ver-glb.mjs`,
+  `_ver-color.mjs`, `_prueba-texto.py`; **se mantienen** `mirar-png.mjs`
+  y `muestrear-png.mjs` (decisión del usuario 2026-12-21).
+- **Próxima sesión:** S03 — personaje, controles y cámara dual.
+
+### S03 · 2026-12-20 a 2026-12-23 · Personaje, controles y cámara dual — ✅
+- **Hecho:** pipeline **entrada → intención → movimiento**:
+  `jugador/entrada.ts` (teclado + ratón → `Entrada`), `jugador/
+  controlador.ts` (intención → movimiento con Rapier: cápsula + character
+  controller; velocidad y giro en funciones puras), `fisica/{mundo,
+  colisiones}.ts` (mundo con gravedad y colisiones estáticas puras desde
+  los datos del nivel), `jugador/vista.ts` (cápsula provisional con
+  franja y nariz), `escena/camara-jugador.ts` (tercera con lerp / primera
+  en los ojos, **Q/E + ratón**, seguimiento opcional), `escena/modos.ts`
+  (**V** = vista libre), `escena/vista-revision.ts` (posición fija por
+  URL para las capturas), `ui/ajustes.ts` (botones «Cámara» y «Seguir»),
+  `ui/ayuda-jugador.ts` y `herramientas/captura.mjs` con los modos
+  `primera` y `mercado`.
+- **Arreglo de contenido (petición del usuario):** la **juguetería**
+  quedaba tapada por un puesto → movida a `z = −27` y toldos de puestos
+  de 3,2 a 2,6 m, con prueba de regresión en `nivel-1.test.ts`.
+- **Cámara (D029/ADR-0019, aprobada):** giro con ratón y **Q/E**;
+  «Seguir» **opcional en los dos modos** y **arrancando en «no»** (en
+  tercera el giro automático marea); si hay mano en la cámara, manda
+  ella.
+- **Físicas (D028/ADR-0018, aprobada):** Rapier se adelantó a S03
+  (mundo + colisiones + cápsula); la S04 queda con obstáculos que se
+  mueven, caídas y muerte/vidas.
+- **Ajuste de sabor (2026-12-23):** velocidad del «Seguir» bajada de 6
+  a **1,5 rad/s** — más lenta que las teclas Q/E (2,4), que es lo que
+  pidió el usuario: "marea y te lleva donde no quieres".
+- **Checks:** `typecheck` ✅ · `lint` ✅ · `format:check` ✅ ·
+  `pruebas` ✅ (**140**, 10 ficheros) · `build` ✅ · `captura` ✅
+  **mirada** (tercera, primera y mercado).
+- **Pendiente:** recorte de cámara con rayo (S04/S07); **quitar las
+  figuras de escala** cuando entre el personaje real (ADR-0012);
+  S04 = obstáculos que se mueven + caídas y muerte/vidas; S06 = puestos
+  girados + mercancías; S06-S07 = personajes de relleno; fuente en la
+  `losa-resbaladiza`. **Commits y push: los hace el usuario** (D021)
+  con la propuesta entregada al cerrar.
+- **Próxima sesión:** S04 — obstáculos sólidos + caídas y muerte/vidas.

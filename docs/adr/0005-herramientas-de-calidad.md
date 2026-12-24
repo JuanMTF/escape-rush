@@ -36,7 +36,7 @@ TypeScript 7).
    (recomendación de MDN).
 6. Queda anotada para más adelante la **interpolación con `alpha`**
    (render entre pasos), pendiente de cuando haya objetos que se muevan
-   (S03/S14).
+   (la S03 pasó sin necesitarla; sigue anotada para **S14**).
 
 ## Consecuencias
 

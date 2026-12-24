@@ -26,6 +26,8 @@ geometría sencilla (después vendrá Blender/GLB si hace falta).
 - [x] Alcance de esta sesión (lo preguntó el agente) → **opción 1**:
       lobby-mercado + tramos 1 y 2 + sala del puzle + meta provisional,
       ~190 m, con la pirámide maya visible desde la salida.
+- [x] Cómo se construye el mapa → **D022**: módulo `mapa/` en capas con
+      validación y figuras de escala (ADR-0012).
 
 ## Plan de trabajo
 
@@ -102,9 +104,10 @@ a la derecha, sin errores en consola).
 
 **Pendiente / siguiente paso**
 
-- **D022** (mapa como datos con validación y figuras de escala) queda en
-  estado `Propuesta` en `decisiones.md`: **falta que el usuario la apruebe**
-  para pasarla a `Aprobada`.
+- **D022** (mapa como datos con validación y figuras de escala) **aprobada
+  por el usuario** al cerrar la sesión → `Aprobada` en `decisiones.md`.
+- **Commits y push: los hace el usuario** (D021/ADR-0011); se le entregó
+  la propuesta con el mensaje y la lista de 26 ficheros al cerrar.
 - Recorrer el circuito a mano en el navegador (`npm run dev`) cuando el
   usuario quiera; la vista por defecto es la de `NIVEL_1.vista`.
 - Tramos 3 y 4, y el agua que sube (D005), siguen pendientes (S09-S12).

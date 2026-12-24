@@ -40,7 +40,7 @@
 Plaza-mercado donde se espera a los jugadores y se configuran:
 puesto de **ropa** (color, texturas, gorros/sombreros), puesto de
 **armas** (espadas, armaduras, pistolas, metralletas), puesto de
-**curas** y puesto de **comida** (guardar y recuperar fuerzas). Cuando
+**curas** y puesto de **comida** (guardar COMIDAS  y recuperar fuerzas). Cuando
 todos están listos —o pasan 3-4 minutos— **estallido** y sale la carrera.
 
 ### Lo que dice la evaluación (investigado)
@@ -137,16 +137,6 @@ ameno, estilo visual con personalidad, cero bugs en la demo.
 | Dificultad | **A** ahora (progresión por tramos), **C** como experimento futuro en pistas |
 | Obstáculos | Básicos de carrera al inicio y subiendo (ya decidido en S02) |
 
-**Decisiones del usuario (2026-12-17) → D016-D019 (ADR-0006 a ADR-0009):**
-
-- Temática: **A · Templo de las Tres Aguas** (D016).
-- Lobby: **opción 2 ampliada** — cosmético + objetos de carrera, con
-  **armas de paintball** (manchan y restan fuerza, nunca matan) (D017).
-- Dificultad: **C · híbrida** — progresión fija por tramos ahora,
-  rating adaptativo experimental en S15+ (D018).
-- Espera: red → botón **"¡LISTO!"**; individual → cuenta atrás
-  **aleatoria 40-60 s** con botón de listo para adelantarla (D019).
-
-*Quedan sin decidir de este documento: nombre del paquete y si la
-espera máxima del lobby necesita acortarse para la demo (se verá en
-S11 con la interfaz real).*
+**Pendiente de decisión del usuario:** armas con efecto sí/no (opción 2
+de arriba), nombre del paquete, y si la espera máxima del lobby es 3-4
+minutos o se acorta para la demo.

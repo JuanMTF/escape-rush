@@ -5,6 +5,8 @@
  * Un nivel describe el circuito con números; quién lo dibuja es
  * `cargador.ts`. Por eso añadir el nivel 2 no toca el motor.
  */
+import type { IdModelo } from './modelos';
+import type { IdTextura } from './texturas';
 
 /** Punto o vector de 3 componentes en metros (ejes de three: y arriba). */
 export interface Punto3 {
@@ -34,6 +36,13 @@ export type Movimiento =
       duracion: number;
       espera: number;
       desfase?: number;
+      /**
+       * Si la pieza RUEDA sobre el suelo en vez de deslizarse (petición
+       * del usuario 2026-12-21: "las rocas que van por el suelo deben
+       * rodar, no arrastrarse"). El giro lo calcula `rodaduraEn` en
+       * `trayectorias.ts`; solo tiene sentido en un recorrido.
+       */
+      rodar?: boolean;
     }
   | {
       tipo: 'cicloVertical';
@@ -57,6 +66,23 @@ export interface Caja {
   tamaño: Punto3;
   /** Color en hexadecimal. */
   color: number;
+  /**
+   * Id del catálogo `texturas.ts`. Si falta, la caja se pinta de `color`
+   * plano: así el blockout funciona igual con o sin texturas.
+   */
+  textura?: IdTextura;
+  /**
+   * Id del catálogo `modelos.ts`. Si existe, la pieza se dibuja con ese
+   * modelo GLB (roca, árbol...) en vez de con una caja. La altura del
+   * modelo se escala hasta `tamaño.y`; `tamaño.x` y `tamaño.z` siguen
+   * siendo la caja que usan las validaciones (para no tropezar con nada).
+   */
+  modelo?: IdModelo;
+  /**
+   * Giro alrededor del eje Y, en radianes. Sirve para que diez rocas con
+   * el mismo modelo no queden todas giradas igual.
+   */
+  rotacionY?: number;
   /** Si existe, la caja se mueve sola en cada fotograma. */
   movimiento?: Movimiento;
   /** Para qué sirve, en una frase. Aparece en las pruebas y al depurar. */
@@ -64,10 +90,17 @@ export interface Caja {
 }
 
 /**
- * Marca en el suelo: salida, checkpoints, meta, sala o sombra de aviso.
- * Son círculos planos; la lógica de carrera llegará en la S05.
+ * Tipo de una marca del suelo. La mayoría son círculos planos; los
+ * checkpoints se dibujan además como cilindros de niebla de 4 m que se
+ * cruzan y la `flecha` es una forma plana en el suelo que parpadea
+ * apuntando por dónde correr (el dibujo está en `marcadores.ts`). La
+ * lógica de carrera llegará en la S05.
+ *
+ * No hay `meta`: el usuario quitó el disco blanco (2026-12-21, "el
+ * circulo blanco lo quitas") y la meta es ahora el hueco roto de la
+ * pared del fondo, marcado con el último checkpoint.
  */
-export type TipoMarca = 'salida' | 'checkpoint' | 'meta' | 'sala' | 'aviso';
+export type TipoMarca = 'salida' | 'checkpoint' | 'sala' | 'aviso' | 'flecha';
 
 export interface Marca {
   id: string;
@@ -76,6 +109,30 @@ export interface Marca {
   posicion: Punto3;
   /** Radio en metros. */
   radio: number;
+  /**
+   * Id del obstáculo al que sigue la sombra de aviso (solo `aviso`).
+   * La marca se hace visible al ritmo de esa pieza: la sombra de una
+   * piedra que cae aparece mientras cae, no antes (queja del usuario
+   * 2026-12-20: "un punto negro en el suelo, muy negro").
+   */
+  vinculo?: string;
+  descripcion?: string;
+}
+
+/**
+ * Paso intencionado en el perímetro: un hueco o puerta por el que SÍ se
+ * sale del suelo a propósito (el hueco roto del nivel 1). Sin declararlo,
+ * `validacion.ts` exigiría muro en todo el borde del suelo y no se podría
+ * abrir una salida al siguiente nivel.
+ *
+ * `posicion` va SOBRE la línea del borde del suelo que abre (es donde
+ * muestrea la validación) y `ancho` es lo que mide el hueco a lo largo
+ * de ese borde.
+ */
+export interface Paso {
+  id: string;
+  posicion: Punto3;
+  ancho: number;
   descripcion?: string;
 }
 
@@ -94,6 +151,8 @@ export interface Nivel {
   obstaculos: Caja[];
   /** Marcadores del recorrido y sombras de aviso. */
   marcas: Marca[];
+  /** Huecos intencionados del perímetro (puertas, huecos rotos). */
+  pasos?: Paso[];
   /** Punto y radio del encuadre de sombras del sol (lo usa `escena.ts`). */
   sombra: { centro: Punto3; radio: number };
   /** Vista de cámara recomendada para ver el nivel entero de un vistazo. */

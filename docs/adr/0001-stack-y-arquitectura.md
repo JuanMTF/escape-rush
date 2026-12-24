@@ -1,7 +1,8 @@
 # ADR-0001 · Stack y arquitectura del código
 
 - **Fecha:** 2026-12-16
-- **Estado:** Aprobada (D001... relacionada con D014)
+- **Estado:** Aprobada (D014, norma anti-duplicados; el resto de la
+  arquitectura se decidió aquí sin número de decisión propio)
 
 ## Contexto
 
