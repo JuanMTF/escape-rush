@@ -1,0 +1,52 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["recuerdos.md"],
+  "plugins": ["opencode-qwencode-auth"],
+  "providers": {
+    "simarro": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "IES Doctor Lluís Simarro",
+      "options": {
+        "baseURL": "https://ia.simarro/llmapi/v1",
+        "apiKey": "PEGA_AQUI_TU_CLAVE_API"
+      },
+      "models": {
+        "Qwen38-DualSpark-medium": {
+          "name": "Qwen3.8 · equilibrado"
+        },
+        "Qwen38-DualSpark-low": {
+          "name": "Qwen3.8 · rápido"
+        },
+        "Qwen38-DualSpark-xhigh": {
+          "name": "Qwen3.8 · máxima calidad"
+        },
+        "Qwen38-DualSpark-Thinking-medium": {
+          "name": "Qwen3.8 · razona (equilibrado)"
+        },
+        "Qwen38-DualSpark-Thinking-low": {
+          "name": "Qwen3.8 · razona (rápido)"
+        },
+        "Qwen38-DualSpark-Thinking-xhigh": {
+          "name": "Qwen3.8 · razona (máxima calidad)"
+        }
+      }
+    },
+    "qwen-code": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Qwen Gratis (OAuth)",
+      "options": {
+        "baseURL": "https://portal.qwen.ai/v1"
+      },
+      "models": {
+        "coder-model": {
+          "name": "Qwen Coder (Gratis)"
+        },
+        "vision-model": {
+          "name": "Qwen Vision (Gratis)",
+          "attachment": true
+        }
+      }
+    }
+  },
+  "model": "simarro/Qwen38-DualSpark-medium"
+}

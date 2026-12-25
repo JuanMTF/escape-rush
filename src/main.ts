@@ -47,9 +47,9 @@ if (marcaSalida === undefined) {
 
 const controlador = crearControladorJugador(mundo, marcaSalida.posicion);
 
-// Presentación: la cápsula provisional y la cámara (D003: tercera por
-// defecto, primera desde el botón de ajustes).
-const vista = crearVistaJugador();
+// Presentación: Tavi (GLB con animaciones; cápsula si falta el modelo) y
+// la cámara (D003: tercera por defecto, primera desde el botón de ajustes).
+const vista = await crearVistaJugador();
 escena.add(vista.grupo);
 vista.sincronizar(controlador.estado());
 
@@ -128,7 +128,7 @@ arrancarBucle(
     // PRESENTACIÓN (una vez por fotograma, a tiempo real).
     nivel.animar(tiempoTranscurrido());
     const estado = controlador.estado();
-    vista.sincronizar(estado);
+    vista.sincronizar(estado, dtFotograma);
     // En primera persona la cámara está DENTRO del cuerpo: si se dibuja,
     // se ven la nariz y la franja justo delante de la cara. En vista libre
     // sí se muestra, porque ahí se mira al personaje desde fuera.

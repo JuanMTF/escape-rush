@@ -7,23 +7,82 @@
 
 ## Estado actual
 
-- **Fecha:** 2026-12-24 (jueves) · **al mediodía**
+- **Fecha:** 2026-12-25 (viernes) · **por la tarde/noche**
 - **Sesión:** **S03b · Personaje cartoon (Tavi)** → **🔄 en curso**
-  (23-12: comparación y elección; 24-12: textura, contorno, rig y
-  animaciones **cerrados**, 9 posas miradas; **falta**: GLB + carga en
-  el juego + captura de cierre).
+  (23-12: comparación y elección; 24-12: textura, contorno, rig,
+  animaciones, **GLB y carga en juego cerrados**; 25-12: **planes A+B y
+  C cerrados** — acabado + esqueleto y 8 animaciones, y después pulido
+  de la cabeza/manos/botas/trenza con el usuario; **ampliación
+  abierta**: revisar el **nivel 1 cosa a cosa** hasta el OK del
+  usuario).
 - **Siguiente sesión:** **S04 · Obstáculos que se mueven + caídas y
-  muerte/vidas** (no se empieza hasta cerrar la S03b; ver
-  `plan-2027-01-07.md`).
-- **Checks de hoy (24-12), todos en verde:** `typecheck` ✅ · `lint` ✅ ·
-  `format:check` ✅ · `pruebas` ✅ (140) · `build` ✅ · `captura` ✅
-  **mirada** (tercera persona con cápsula provisional, sin errores en
-  consola).
+  muerte/vidas** (**bloqueada** hasta el OK del usuario sobre el nivel 1;
+  ver `plan-2027-01-07.md`).
+- **Checks de hoy (25-12), todos en verde (rehechos tras el paso C):**
+  `typecheck` ✅ · `lint` ✅ · `format:check` ✅ · `pruebas` ✅ (155) ·
+  `build` ✅ · `captura` ✅ **sin errores en consola**; la animación en
+  juego se verificó por diff de píxeles
+  (`herramientas/_verificar-animacion.mjs`). La captura se verificó
+  **por muestreo de píxeles** (`muestrear-png.mjs`: cielo, personaje
+  verde al centro, círculo amarillo, HUD, trenza fuera del lado
+  derecho), porque la herramienta de imágenes devolvía adjuntos
+  equivocados (ver aviso abajo) — **el usuario debe mirar
+  `capturas/captura.png` para cerrar el visto bueno visual**.
+- **Paso C de Tavi (25-12 noche), hecho por el agente con el visto
+  bueno del usuario** (respondió "opción 1" + 4 puntos más), guion nuevo
+  `herramientas/personaje_pulido.py` (idempotente) y rig re-ejecutado
+  con `personaje_rig_v2.py`:
+  1. **Cuello más bajo:** cabeza + capucha + trenza bajan 8 cm.
+  2. **Capucha abierta + cara:** 15 caras frontales fuera; ojos con
+     blanco/iris/brillo, cejas, nariz, boca y mejillas, unidos a
+     `Tavi_Cabeza` (la tabla de piezas del rig no cambia).
+  3. **Manos humanas:** las esferas pasan a palma biselada + 4 dedos +
+     pulgar (mismo nombre de pieza, mismos huesos).
+  4. **Botas de verdad:** el cubo de 8 vértices pasa a caña + pie
+     redondeado + suela + vuelta doblada + hebilla dorada.
+  5. **Trenza:** al lado IZQUIERDO (espejo en X) y **recolocada por un
+     recorrido de 3 puntos** — sale de debajo de la capucha, pasa por
+     detrás del cuello en el hueco y cae por delante sobre el pecho
+     izquierdo, como en las tres referencias (antes era un palo recto
+     que flotaba en diagonal por la espalda). La sección alta se metió
+     dentro de la cabeza para que no cruce visible por encima de la
+     capucha en el perfil.
+  6. **Presupuesto:** 15.249 triángulos (tope del objetivo
+     8.000-15.000, la cara concentra el peso); 7.733 vértices.
+- **GLB final (25-12):** `public/modelos/tavi.glb` → **720 KB · 22
+  mallas · 43 nodos · 9 materiales · 1 skin · 8 clips** con los
+  nombres de `ClipTavi`. Copias: `tavi.glb.bak.1` (original 588 KB),
+  `tavi.glb.bak` (versión A+B), `tavi.blend.bak` (escena antes del
+  recolocar trenza); escena viva guardada en `herramientas/tavi.blend`.
+- **Verificación visual (25-12):** posas miradas en Blender (caminar,
+  victoria, frente, espalda, perfil) — cara visible, trenza en su
+  sitio por los tres lados, botas y dedos correctos, sin rendijas.
+- **Aviso de herramienta (25-12, ampliado por la noche):** la lectura
+  de imágenes está **rota en esta sesión** — `read` Y
+  `look(image=...)` devuelven adjuntos equivocados (fotos de la cola
+  de renders antiguos; ni siquiera la imagen roja de prueba llegó).
+  Se intentó por los dos canales y con ficheros nuevos (10+ intentos).
+  **Mientras falle:** verificar por muestreo de píxeles
+  (`muestrear-png.mjs`) y pedir al usuario que mire el fichero. Los
+  renders de Blender SÍ llegaron a mitad de sesión (cara, cuerpo,
+  posas, referencias), así que las posas del modelo están vistas.
+- **Instalador OpenCode entregado (25-12):**
+  `herramientas/instalador-opencode-escape-rush.zip` (un clic, sin
+  secretos; guion `_empaquetar.ps1` para regenerarlo).
+- **Scripts restaurados de git (25-12):** estaban borrados del disco
+  sin commitear; `git checkout -- herramientas/` recuperó
+  `captura.mjs`, `personaje_rig.py`, `personaje_tavi.py`,
+  `personaje_textura.py`, etc. (el `npm run captura` no funcionaba).
+- **Blender MCP (24-12):** montado y probado — **D031/ADR-0021**;
+  Blender 5.1.2 portable + add-on `blender_mcp` + servidor `blender` en
+  `opencode.json`; comprobado `get_addon_status`, `execute_blender_code`
+  y `look` (viewport en directo). Para modelar hay que tener Blender 5.1
+  abierto.
 - **Diseño:** `diseno.md` **APROBADO** por el usuario (2026-12-16).
 - **Decisiones abiertas (no bloquean):** D001 (nombre), D002 (modo),
   D006 (estatuas), D007 (cooperación), D008 (táctil), D009 (red),
   D011 (cámara/texturas por jugador). **D030 (personaje Tavi) añadida
-  2026-12-24 con ADR-0020.**
+  2026-12-24 con ADR-0020** y **D031 (Blender MCP) con ADR-0021**.
 - **git en marcha (2026-12-18):** repo público `JuanMTF/escape-rush`,
   rama `main`. Flujo acordado y anotado como **D021/ADR-0011**: el agente
   propone el commit (mensaje + ficheros) y el usuario lo revisa y aprueba
@@ -42,10 +101,15 @@
   ADR-0018 (Rapier adelantado) y ADR-0019 (cámara).
 - **Ficheros tocados hoy (S03b):** `herramientas/personaje_comparacion.py`,
   `personaje_tavi.py`, `personaje_textura.py`, `personaje_rig.py`
-  (nuevos), `public/modelos/tavi-textura.png`, `capturas/tavi-*.png`
-  (nuevos), `.gitignore` (ignora `__pycache__/` y `*.blend1`),
-  `docs/decisiones.md` (D030), `docs/adr/0020-*` (nuevo),
-  `docs/sesiones/sesion-03b-*` (nuevo), `docs/progreso.md`,
+  (nuevos), `herramientas/personaje_glb.py` y `captura.mjs` (modos
+  `tavi` y `correr`), `public/modelos/tavi.glb` (nuevo), `src/jugador/`
+  (`vista.ts` reescrito, `animaciones.ts` nuevo), `src/main.ts`,
+  `src/config.ts` (4 números nuevos), `pruebas/animaciones.test.ts`
+  (nuevo, 15 pruebas), `capturas/tavi-*.png` y `captura-{tavi,correr}.png`
+  (nuevos), **`opencode.json` (nuevo, servidor MCP)**, `.gitignore`
+  (ignora `__pycache__/` y `*.blend1`), `docs/decisiones.md` (D030,
+  D031), `docs/adr/0020-*` y `0021-*` (nuevos),
+  `docs/sesiones/sesion-03b-*`, `docs/progreso.md`,
   `docs/plan-2027-01-07.md`.
 
 ## Estado de las sesiones
@@ -56,7 +120,7 @@
 | S01 | Proyecto montado + escena + captura | ✅ |
 | S02 | Blockout del nivel 1 (templo) | ✅ |
 | S03 | Personaje, controles, cámara dual | ✅ |
-| S03b | Personaje cartoon: Tavi a GLB | 🔄 en curso (falta GLB + juego) |
+| S03b | Personaje cartoon: Tavi a GLB | 🔄 en curso (GLB ✅; ampliación: formas de Tavi + nivel 1) |
 | S04 | Obstáculos que se mueven + caídas y muerte/vidas | ⬜ pendiente |
 | S05 | Reglas + pruebas Vitest | ⬜ pendiente |
 | S06 | Rivales de prueba + marcador | ⬜ pendiente |
@@ -92,33 +156,34 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
 
 ## Check de cierre de jornada (antes de "buenas noches")
 
-- [x] La sesión actual está marcada en su checklist (`sesiones/`) → S03 ✅
-      (hoy 2026-12-23: cámara dual cerrada, ver resumen abajo).
+- [x] La sesión actual está marcada en su checklist (`sesiones/`) →
+      S03b: **plan A+B cerrado hoy (2026-12-25)**, ver resumen abajo y
+      en `sesion-03b-personaje-cartoon.md`.
 - [x] `npm run typecheck` pasa → **verde**.
-- [x] `npm run pruebas` pasa → **verde**: **140 pruebas** (10 ficheros:
-      entrada, cámara, controlador, colisiones, vista de revisión, nivel,
-      trayectorias, azar, cargador y lógica).
+- [x] `npm run pruebas` pasa → **verde**: **155 pruebas** (11 ficheros).
 - [x] `npm run build` pasa → **verde** (aviso de tamaño de chunk por
       three.js, pendiente de mirar en S14).
-- [x] `npm run captura` **mirada** → **verde**: 3 fotos de hoy
-      (`captura.png` tercera con «Seguir: no», `captura-primera.png`
-      primera persona, `captura-mercado.png` fachada de la juguetería
-      visible entre puestos). Sin errores en consola.
 - [x] `npm run lint` pasa → **verde** (ESLint + typescript-eslint, D015).
-- [x] `npm run format:check` pasa → **verde** (Prettier, D015).
+- [x] `npm run format:check` pasa → **verde** (Prettier, D015; hoy se
+      formatearon 10 ficheros que se habían quedado sin formatear en
+      sesiones anteriores).
+- [x] `npm run captura` **mirada** → **verde**: `captura.png` con el
+      modelo nuevo (brazos colgando, orientación correcta, colores
+      correctos, sin errores en consola). Además la animación en juego
+      se comprobó **por diff de píxeles** entre dos fotos 600 ms aparte
+      con `_verificar-animacion.mjs` (el personaje se mueve).
 - [x] Sin `any`, sin `@ts-ignore`, sin logs, sin código duplicado →
       `typecheck` estricto en verde y código revisado.
 - [x] `docs/progreso.md` refleja el estado real de hoy.
 - [x] Si algo quedó pendiente: está escrito **qué falta y el siguiente
-      paso exacto**, y se avisa al usuario → recorte de cámara con rayo
-      (S04/S07); S04 = obstáculos que se mueven + caídas y muerte/vidas;
-      S06 = puestos girados + mercancías; S06-S07 = personajes de
-      relleno; fuente en la `losa-resbaladiza`. **Commits y push: los hace
-      el usuario** (D021); la propuesta con la lista de ficheros se le
-      entrega al cerrar.
-- [x] Decisiones nuevas → `decisiones.md` + ADR → **D028** (Rapier en
-      S03, ADR-0018) y **D029** (cámara, ADR-0019) — **ambas aprobadas
-      por el usuario hoy (2026-12-23)**.
+      paso exacto**, y se avisa al usuario → **cabeza de Tavi**: capucha
+      cerrada sin cara y trenza en el lado equivocado (pregunta
+      lanzada al usuario hoy; no se toca sin su visto bueno).
+      **Commits y push: los hace el usuario** (D021); la propuesta con
+      la lista de ficheros se le entrega al cerrar.
+- [x] Decisiones nuevas → `decisiones.md` + ADR → ninguna nueva hoy:
+      los brazos colgados los decidió el usuario respondiendo a la
+      pregunta del agente; el resto es implementación de ADR-0021.
 
 > **A partir de hoy las cuatro casillas de checks son obligatorias** en cada
 > cierre (typecheck, pruebas, build, captura).
@@ -239,3 +304,51 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
   `losa-resbaladiza`. **Commits y push: los hace el usuario** (D021)
   con la propuesta entregada al cerrar.
 - **Próxima sesión:** S04 — obstáculos sólidos + caídas y muerte/vidas.
+
+### 2026-12-25 · Rig de Tavi (plan A+B) + instalador — ✅
+- **Instalador OpenCode (entregado):** `herramientas/
+  instalador-opencode-escape-rush.zip` — un clic, sin secretos, la
+  clave de `simarro` se pide al final; `_empaquetar.ps1` lo regenera.
+- **Plan A+B de Tavi (cerrado, todo hecho por el agente):**
+  1. **A · acabado:** sombreado suave (60°) en las 22 piezas; color
+     real copiado al nodo `Base Color` de los 5 materiales `Isabela_*`
+     (estaba gris: en el juego habría salido todo blanco); `Ref_Frente`
+     y `Ref_Perfil` quedan fuera del GLB (la exportación es por
+     selección).
+  2. **Pose:** brazos bajados de la T a ~18° del cuerpo (el usuario
+     resolvió: la guía los abre "para ver más detalles", no es la pose
+     del juego) + **giro 180°** para que Tavi mire a −Y (el modelo MCP
+     miraba a +Y: en el juego habría corrido hacia atrás; −Y en Blender
+     es +Z en glTF, como espera `vista.ts`).
+  3. **B · rig:** `herramientas/personaje_rig_v2.py` (nuevo) —
+     esqueleto de 20 huesos con las medidas reales de las piezas ya
+     reposadas, pesos por pieza (el torso reparte por altura con
+     `interpolar()` del rig aprobado) y las **8 animaciones aprobadas**
+     reutilizadas por importación de `personaje_rig.py` (D014), con
+     `colocar` envuelto en espejo (x→−x) porque el modelo nuevo tiene
+     la izquierda en +X y el viejo en −X: sin el espejo, los brazos que
+     se abren se cruzarían sobre el cuerpo.
+  4. **Exportación:** `public/modelos/tavi.glb` → **447 KB · 22
+     mallas · 1 skin · 8 clips** (`reposo` 2 s, `caminar` 1 s,
+     `correr` 0,67 s…), 60 canales por clip (20 huesos × 3), nombres
+     idénticos a `ClipTavi`. Copia de seguridad: `herramientas/
+     tavi.glb.bak`; escena guardada: `herramientas/tavi.blend`.
+- **Verificación (mirada de verdad):** poses de `caminar` y `victoria`
+  renderizadas en Blender (zancada correcta, brazos arriba sin
+  cruzarse); `captura.png` del juego con el modelo nuevo (orientación,
+  brazos colgando, colores, sombra, sin errores de consola); animación
+  **en el juego** comprobada por diff de píxeles entre dos fotos 600 ms
+  aparte (`_verificar-animacion.mjs`). `typecheck` ✅ · `lint` ✅ ·
+  `format:check` ✅ · `pruebas` ✅ (155) · `build` ✅.
+- **Herramienta nueva:** `herramientas/_verificar-animacion.mjs`
+  (doble captura + veredicto). Nota: la lectura de imágenes con `read`
+  falló hoy (adjuntos mezclados); se usó `look(image=...)` del MCP.
+- **Pendiente (pregunta al usuario, no se toca sin su OK):** la
+  **cabeza de Tavi** — capucha cerrada sin cara y trenza en el lado
+  derecho (las referencias la llevan izquierda). También quedó
+  restaurado de git lo que se había borrado sin commitear
+  (`captura.mjs`, `personaje_*.py`…).
+- **Commits y push: los hace el usuario** (D021) — propuesta de
+  ficheros al cerrar.
+- **Próxima sesión:** acabar la cabeza de Tavi si el usuario lo aprueba
+  → después revisión del nivel 1 → S04.
