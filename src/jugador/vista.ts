@@ -1,122 +1,82 @@
 /**
  * Vista del personaje (S03b): el GLB de Tavi con sus animaciones.
  *
- * Es PRESENTACIÓN pura: no decide nada, solo copia el estado que le da el
- * controlador y elige la animación que toca (`animaciones.ts`, lógica
- * probada con Vitest). Si el GLB no se puede cargar, se queda la cápsula
- * provisional de la S03: el juego nunca se queda sin personaje.
+ * Es PRESENTACIÓN pura: no decide nada, solo dibuja el estado que le da el
+ * controlador y elige el clip con `animaciones.ts` (lógica testeable).
+ * La colisión sigue siendo la cápsula de Rapier: este módulo no la toca.
  *
- * La colisión NO vive aquí: Rapier sigue usando su propia cápsula
- * (`controlador.ts`), igual que antes (AGENTS.md §9).
+ * Si el GLB no está o falla al cargar, se queda la cápsula provisional y
+ * se avisa en consola: el juego nunca se queda sin personaje.
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { CONFIG } from '../config';
-import { animacionDe, type NombreAnimacion } from './animaciones';
+import {
+  ANIMACION_INICIAL,
+  siguienteAnimacion,
+  type EstadoAnimacion,
+} from './animaciones';
 import type { EstadoJugador } from './controlador';
 
 /** Lo que necesita el bucle para dibujar al personaje. */
 export interface VistaJugador {
-  /** Grupo que se añade a la escena (en los PIES del cuerpo). */
+  /** Grupo que se añade a la escena. */
   grupo: THREE.Group;
-  /** Coloca el grupo donde está el cuerpo (posición y giro) y elige pose. */
-  sincronizar: (estado: EstadoJugador) => void;
-  /** Avanza las animaciones con el tiempo real del fotograma. */
-  paso: (dt: number) => void;
+  /**
+   * Coloca el grupo donde está el cuerpo y actualiza la animación.
+   *
+   * @param estado posición (pies), giro y velocidad del cuerpo
+   * @param dtFotograma tiempo real del fotograma en segundos (0 al
+   *   situarlo la primera vez); mueve el mezclador de animaciones
+   */
+  sincronizar: (estado: EstadoJugador, dtFotograma?: number) => void;
 }
 
-/** Ruta relativa a la página (funciona con `base: "./"` en GitHub Pages). */
+/** Ruta del modelo: se sirve desde `public/` (igual que los del nivel). */
 const RUTA_TAVI = 'modelos/tavi.glb';
-
-/** Fundido entre animaciones, en segundos: ni corto (tirones) ni largo. */
-const DIFUMINADO = 0.15;
-
-/** Color de acento de la cápsula de respaldo (D016). */
+/** Color de acento de la cápsula provisional (destaca sobre la piedra). */
 const COLOR_ACENTO = 0xff4d6d;
-/** Color base de la cápsula de respaldo: crema, como la caliza (D016). */
+/** Color base de la cápsula provisional (crema, como la caliza). */
 const COLOR_CUERPO = 0xf5e7c8;
+/** Clips que solo se ven UNA vez (si no, saltar y aterrizar en bucle). */
+const CLIPS_UNA_VEZ = new Set(['saltar', 'aterrizar']);
+
+/** GLB ya preparado: objeto para la escena y sus clips de animación. */
+interface TaviCargado {
+  objeto: THREE.Object3D;
+  animaciones: THREE.AnimationClip[];
+}
 
 /**
- * Crea la vista del personaje.
- *
- * Es ASÍNCRONA a propósito: el GLB se lee de disco antes de arrancar el
- * bucle, así el primer fotograma (el que espera la herramienta de
- * captura) ya sale con Tavi en el sitio.
- *
- * @throws solo si algo distinto del modelo falla; el modelo ausente o
- * roto cae a la cápsula con un aviso en consola.
+ * Descarga Tavi. Si falta el fichero o está roto devuelve `null` y la
+ * vista se queda con la cápsula: se avisa en consola pero el juego sigue.
  */
-export async function crearVistaJugador(): Promise<VistaJugador> {
-  const grupo = new THREE.Group();
-
-  let mezclador: THREE.AnimationMixer | null = null;
-  let acciones = new Map<string, THREE.AnimationAction>();
-  let actual: NombreAnimacion | null = null;
-
+async function cargarTavi(): Promise<TaviCargado | null> {
   try {
     const gltf = await new GLTFLoader().loadAsync(RUTA_TAVI);
-    if (gltf.animations.length === 0) {
-      throw new Error('El GLB no trae animaciones');
-    }
-    grupo.add(prepararTavi(gltf.scene));
-
-    mezclador = new THREE.AnimationMixer(gltf.scene);
-    acciones = new Map(
-      gltf.animations.map((clip) => [clip.name, mezclador!.clipAction(clip)]),
-    );
+    return { objeto: prepararTavi(gltf.scene), animaciones: gltf.animations };
   } catch (error) {
-    // Sin Tavi sigue habiendo juego: se dibuja la cápsula de la S03 y
-    // se avisa (aviso, no error: la captura sigue en verde).
     console.warn(
-      `No se pudo cargar "${RUTA_TAVI}": se usa la cápsula provisional. ` +
-        `¿Falta regenerarlo con blender --background --factory-startup ` +
-        `--python herramientas/personaje_glb.py? (${String(error)})`,
+      `No se pudo cargar ${RUTA_TAVI}: se usará la cápsula provisional. ` +
+        'Genéralo con blender --background --factory-startup ' +
+        '--python herramientas/personaje_glb.py',
+      error,
     );
-    grupo.add(crearCapsula());
+    return null;
   }
-
-  /**
-   * Cambia de animación con fundido. Si al GLB le falta la que toca, se
-   * queda la anterior: mejor una pose rara que un personaje congelado.
-   */
-  const cambiarA = (nombre: NombreAnimacion): void => {
-    if (mezclador === null || nombre === actual) return;
-    const nueva = acciones.get(nombre);
-    if (nueva === undefined) return;
-    if (actual !== null) {
-      acciones.get(actual)?.fadeOut(DIFUMINADO);
-    }
-    nueva.reset().fadeIn(DIFUMINADO).play();
-    actual = nombre;
-  };
-
-  return {
-    grupo,
-    sincronizar: (estado: EstadoJugador): void => {
-      grupo.position.set(
-        estado.posicion.x,
-        estado.posicion.y,
-        estado.posicion.z,
-      );
-      // Con rotation.y = giro, el +Z local apunta a (sin giro, 0, cos giro),
-      // que es exactamente el "adelante" que usa el controlador. Tavi
-      // exporta mirando a −Y en Blender, que glTF convierte en +Z.
-      grupo.rotation.y = estado.giro;
-      cambiarA(animacionDe(estado));
-    },
-    paso: (dt: number): void => {
-      mezclador?.update(dt);
-    },
-  };
 }
 
 /**
- * Pone el GLB en forma para el juego: los pies en el origen del grupo
- * (como la cápsula, `sincronizar` pone el grupo en los pies del cuerpo)
- * y la altura ajustada a `CONFIG.alturaJugador`.
+ * Pone el GLB en forma para el juego (fusión de las dos ramas de la
+ * S03b): los pies en el origen del grupo y la altura ajustada a
+ * `CONFIG.alturaJugador`.
  *
  * Medir aquí en vez de fiarse de la medida de Blender hace que el
- * modelo aguante cualquier cambio de escala en el modelado.
+ * modelo aguante cualquier cambio de escala en el modelado. Si el GLB
+ * ya viene perfecto, es un no-op.
+ *
+ * De paso quedan las sombras en todas las mallas (el resto del nivel,
+ * igual).
  */
 function prepararTavi(escena: THREE.Object3D): THREE.Group {
   escena.updateWorldMatrix(true, true);
@@ -146,43 +106,87 @@ function prepararTavi(escena: THREE.Object3D): THREE.Group {
   return contenido;
 }
 
-/**
- * Cápsula provisional (S03): se dibuja solo si el GLB no está. Total =
- * alturaJugador (cilindro + las dos tapas esféricas), en los pies del
- * grupo, con franja y nariz para leer el giro.
- */
-function crearCapsula(): THREE.Group {
+/** Coloca el grupo en los pies del cuerpo con su giro (igual que antes). */
+function colocar(grupo: THREE.Group, estado: EstadoJugador): void {
+  grupo.position.set(estado.posicion.x, estado.posicion.y, estado.posicion.z);
+  // Con rotation.y = giro, el +Z local apunta a (sin giro, 0, cos giro),
+  // que es exactamente el "adelante" que usa el controlador.
+  grupo.rotation.y = estado.giro;
+}
+
+/** Monta el mezclador y devuelve la vista que cambia de clip al volar. */
+function crearVistaAnimada(
+  grupo: THREE.Group,
+  tavi: TaviCargado,
+): VistaJugador {
+  const mezclador = new THREE.AnimationMixer(tavi.objeto);
+  const acciones = new Map<string, THREE.AnimationAction>();
+
+  for (const clip of tavi.animaciones) {
+    const accion = mezclador.clipAction(clip);
+    if (CLIPS_UNA_VEZ.has(clip.name)) {
+      // Sin bucle: «saltar» y «aterrizar» se ven una vez y se quedan en
+      // su último fotograma hasta que el estado pide otro clip.
+      accion.setLoop(THREE.LoopOnce, 1);
+      accion.clampWhenFinished = true;
+    }
+    acciones.set(clip.name, accion);
+  }
+
+  let animacion: EstadoAnimacion = ANIMACION_INICIAL;
+  let clipActual: string | null = null;
+  let accionPrevia: THREE.AnimationAction | null = null;
+
+  /** Pasa al clip nuevo con un fundido corto (evita el "teletransporte"). */
+  const reproducir = (nombre: string): void => {
+    const nueva = acciones.get(nombre);
+    if (nueva === undefined || nueva === accionPrevia) return;
+    // `saltar`/`aterrizar` ya se vieron: `reset` los rebobina para el
+    // próximo salto o aterrizaje.
+    nueva.reset().fadeIn(CONFIG.duracionMezclaAnimacion).play();
+    accionPrevia?.fadeOut(CONFIG.duracionMezclaAnimacion);
+    accionPrevia = nueva;
+    clipActual = nombre;
+  };
+
+  reproducir(ANIMACION_INICIAL.clip);
+
+  return {
+    grupo,
+    sincronizar: (estado: EstadoJugador, dtFotograma = 0): void => {
+      colocar(grupo, estado);
+      animacion = siguienteAnimacion(animacion, estado, dtFotograma);
+      if (animacion.clip !== clipActual) {
+        reproducir(animacion.clip);
+      }
+      mezclador.update(dtFotograma);
+    },
+  };
+}
+
+/** La cápsula provisional: se queda solo si el GLB no se puede cargar. */
+function capsulaProvisional(): THREE.Group {
   const grupo = new THREE.Group();
   const radio = CONFIG.radioJugador;
 
   const materialCuerpo = new THREE.MeshStandardMaterial({
     color: COLOR_CUERPO,
-    roughness: 0.9,
+    roughness: 0.8,
   });
   const materialAcento = new THREE.MeshStandardMaterial({
     color: COLOR_ACENTO,
-    roughness: 0.6,
+    roughness: 0.5,
   });
 
-  // La geometría nace centrada en el origen: se sube a la mitad para
-  // que el GRUPO quede en los pies.
+  // PIES en el origen: así `sincronizar` solo copia la posición del cuerpo.
   const cuerpo = new THREE.Mesh(
-    new THREE.CapsuleGeometry(radio, CONFIG.alturaJugador - 2 * radio, 6, 16),
+    new THREE.CapsuleGeometry(radio, CONFIG.alturaJugador - 2 * radio, 4, 12),
     materialCuerpo,
   );
   cuerpo.position.y = CONFIG.alturaJugador / 2;
   cuerpo.castShadow = true;
   cuerpo.receiveShadow = true;
   grupo.add(cuerpo);
-
-  // Franja horizontal: se ve de lejos y al girar se entiende el giro.
-  const franja = new THREE.Mesh(
-    new THREE.TorusGeometry(radio * 1.04, 0.05, 8, 24),
-    materialAcento,
-  );
-  franja.rotation.x = Math.PI / 2;
-  franja.position.y = CONFIG.alturaJugador * 0.62;
-  grupo.add(franja);
 
   // Nariz: un bulto en la cara delantera (+Z local) para saber hacia
   // dónde mira el cuerpo cuando está quieto.
@@ -194,4 +198,24 @@ function crearCapsula(): THREE.Group {
   grupo.add(nariz);
 
   return grupo;
+}
+
+/**
+ * Crea la vista del personaje. Es ASÍNCRONA: leer el GLB de disco tarda
+ * (como los modelos del nivel en `mapa/cargador.ts`).
+ */
+export async function crearVistaJugador(): Promise<VistaJugador> {
+  const grupo = new THREE.Group();
+  const tavi = await cargarTavi();
+
+  if (tavi === null) {
+    grupo.add(capsulaProvisional());
+    return {
+      grupo,
+      sincronizar: (estado: EstadoJugador): void => colocar(grupo, estado),
+    };
+  }
+
+  grupo.add(tavi.objeto);
+  return crearVistaAnimada(grupo, tavi);
 }

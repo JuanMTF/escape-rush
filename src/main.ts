@@ -129,10 +129,7 @@ arrancarBucle(
     // PRESENTACIÓN (una vez por fotograma, a tiempo real).
     nivel.animar(tiempoTranscurrido());
     const estado = controlador.estado();
-    vista.sincronizar(estado);
-    // Las animaciones avanzan con el tiempo REAL (no con el paso fijo):
-    // dibujar más fotogramas no debe hacer correr a Tavi más rápido.
-    vista.paso(dtFotograma);
+    vista.sincronizar(estado, dtFotograma);
     // En primera persona la cámara está DENTRO del cuerpo: si se dibuja,
     // se ven la nariz y la franja justo delante de la cara. En vista libre
     // sí se muestra, porque ahí se mira al personaje desde fuera.

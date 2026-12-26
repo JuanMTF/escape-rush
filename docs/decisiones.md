@@ -40,6 +40,7 @@
 | D028 | Físicas | **Rapier adelantado a la S03**: mundo + colisiones estáticas puras + controlador de cápsula; la S04 se queda con obstáculos que se mueven, caídas y muerte/vidas | **Aprobada** 2026-12-23 | [ADR-0018](adr/0018-fisicas-rapier-adelantadas-a-s03.md) |
 | D029 | Cámara (detalle) | Giro con **ratón + Q/E**; «Seguir» **opcional y en los dos modos**, **arrancando en «no»** (marea); velocidad de seguimiento bajada a **1,5 rad/s** (2026-12-23); vista de revisión por URL para las capturas | **Aprobada** 2026-12-23 | [ADR-0019](adr/0019-camara-dual-y-seguimiento.md) |
 | D030 | Personaje del jugador | **Tavi** (ficha 01), cartoon aventurero estilo Tadeo Jones, con el **detalle máximo que aguante el rendimiento** (8.000-15.000 triángulos con contorno, textura 1024², outline); modelado **por guion** en Blender y exportado a **GLB embebido** | **Aprobada** 2026-12-23 | [ADR-0020](adr/0020-personaje-tavi-y-pipeline-de-modelado.md) |
+| D031 | Blender MCP | **Blender 5.1.2 portable + add-on `blender_mcp`** (`mcp-for-blender`) para controlar Blender **en vivo** desde OpenCode (ejecutar Python y ver el viewport): el add-on oficial `mcp` queda **deshabilitado** (protocolo incompatible: terminador `\0`); servidor en `opencode.json`; el pipeline por guion sigue en el 4.5 | **Aprobada** 2026-12-24 | [ADR-0021](adr/0021-blender-mcp-en-vivo.md) |
 
 ---
 

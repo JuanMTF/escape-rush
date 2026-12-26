@@ -31,6 +31,16 @@ export const CONFIG = {
   velocidadSalto: 5.6,
   /** Giro máximo del personaje, en radianes por segundo. */
   velocidadGiroJugador: 12,
+  /** Por debajo de esta velocidad plana el personaje está «quieto» (m/s). */
+  velocidadQuieta: 0.15,
+  /** Velocidad plana a partir de la cual corre en vez de caminar (m/s). */
+  velocidadCaminar: 2.5,
+  /** Segundos que se ve la pose de «aterrizar» antes de volver al suelo
+   *  (la animación dura 0,5 s: si no se sostiene, la vista la cambia en
+   *  el siguiente fotograma y nunca se llega a ver). */
+  duracionAterrizaje: 0.45,
+  /** Segundos del fundido al cambiar de animación (evita el salto raro). */
+  duracionMezclaAnimacion: 0.15,
   /** Altura del ojo de la cámara sobre los pies, en metros. */
   alturaOjoJugador: 1.5,
   /** Distancia de la cámara de tercera persona al personaje, en metros. */

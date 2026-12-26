@@ -1,46 +1,105 @@
 /**
- * Elección de animación a partir del estado del jugador (S03b).
+ * Lógica de animación del personaje: a qué clip corresponde cada estado.
  *
- * Lógica PURA: sin three, sin DOM, sin red — se prueba con Vitest. La
- * vista (`vista.ts`) solo la consulta y le pasa el resultado al mezclador.
- *
- * Nota: el juego no tiene "andar" como velocidad de tecla (W va siempre
- * a velocidad máxima), así que `caminar` solo se ve en la aceleración y
- * al frenar; `correr` es lo habitual.
+ * Es PURA (sin three, sin DOM, sin red): se prueba con Vitest y la vista
+ * solo pinta lo que aquí se decide (AGENTS.md §4).
  */
 import { CONFIG } from '../config';
 import type { EstadoJugador } from './controlador';
 
-/** Nombres de las acciones que trae `tavi.glb` (deben coincidir). */
-export type NombreAnimacion =
-  'reposo' | 'caminar' | 'correr' | 'saltar' | 'caer';
+/** Los clips que trae el GLB de Tavi (los nombra `personaje_rig.py`). */
+export type ClipTavi =
+  | 'reposo'
+  | 'caminar'
+  | 'correr'
+  | 'saltar'
+  | 'caer'
+  | 'aterrizar'
+  | 'interactuar'
+  | 'victoria';
 
-/** Por debajo de esta velocidad se considera quieto (m/s). */
-export const UMBRAL_QUIETO = 0.3;
+/** Dónde está la reproducción: el clip actual y cuánto lleva en él. */
+export interface EstadoAnimacion {
+  /** Clip que se está viendo ahora. */
+  clip: ClipTavi;
+  /** Segundos que lleva reproduciéndose `clip` (para los de un solo acto). */
+  segundos: number;
+}
+
+/** Estado con el que arranca la vista: quieto y en el suelo. */
+export const ANIMACION_INICIAL: EstadoAnimacion = {
+  clip: 'reposo',
+  segundos: 0,
+};
+
+/** Velocidad en el plano XZ: el componente vertical no cuenta para
+ *  elegir entre reposo, caminar y correr. */
+export function velocidadPlana(estado: EstadoJugador): number {
+  return Math.hypot(estado.velocidad.x, estado.velocidad.z);
+}
+
+/** Pasa al clip `clip`; si ya se estaba viendo, acumula el tiempo. */
+function quedarse(
+  actual: EstadoAnimacion,
+  clip: ClipTavi,
+  dt: number,
+): EstadoAnimacion {
+  return {
+    clip,
+    segundos: actual.clip === clip ? actual.segundos + dt : 0,
+  };
+}
 
 /**
- * Fracción de la velocidad máxima a partir de la cual se corre (m/s
- * reales: 0,6 × 6 = 3,6). Por debajo, el paso de la aceleración se
- * dibuja como caminata.
- */
-export const FACTOR_CORRER = 0.6;
-
-/**
- * Qué animación le toca a un estado.
+ * Siguiente estado de animación. PURA.
  *
- * En el aire manda la velocidad VERTICAL: subiendo = `saltar`,
- * bajando = `caer` (al saltar al máximo o al despejar un bordo la
- * velocidad pasa por cero y se dibuja `caer`, que es lo que se ve).
+ * Reglas, en orden:
  *
- * @param estado posición, velocidad, suelo y giro del controlador
+ * 1. En el aire manda la velocidad vertical: sube = `saltar`, baja = `caer`.
+ * 2. `aterrizar` entra al tocar el suelo viniendo del aire y aguanta su
+ *    duración (`CONFIG.duracionAterrizaje`), porque si no la vista la
+ *    cambiaba al fotograma siguiente y nunca se llegaba a ver.
+ * 3. En el suelo, la velocidad plana decide: quieta (`reposo`), despacio
+ *    (`caminar`) o rápido (`correr`).
+ *
+ * `interactuar` y `victoria` no salen de aquí: los disparará la lógica
+ * de carrera cuando exista (S04 en adelante).
+ *
+ * @param actual reproducción anterior
+ * @param estado estado del jugador en este fotograma
+ * @param dt tiempo real del fotograma, en segundos
  */
-export function animacionDe(estado: EstadoJugador): NombreAnimacion {
+export function siguienteAnimacion(
+  actual: EstadoAnimacion,
+  estado: EstadoJugador,
+  dt: number,
+): EstadoAnimacion {
+  // 1. El aire manda: corta cualquier pose de suelo (también «aterrizar»).
   if (!estado.enSuelo) {
-    return estado.velocidad.y > 0 ? 'saltar' : 'caer';
+    const aire: ClipTavi = estado.velocidad.y > 0 ? 'saltar' : 'caer';
+    return quedarse(actual, aire, dt);
   }
 
-  const horizontal = Math.hypot(estado.velocidad.x, estado.velocidad.z);
-  if (horizontal < UMBRAL_QUIETO) return 'reposo';
-  if (horizontal < FACTOR_CORRER * CONFIG.velocidadJugador) return 'caminar';
-  return 'correr';
+  // 2. Aterrizaje en curso: se mantiene hasta cumplir su duración.
+  if (
+    actual.clip === 'aterrizar' &&
+    actual.segundos < CONFIG.duracionAterrizaje
+  ) {
+    return quedarse(actual, 'aterrizar', dt);
+  }
+
+  // 3. Acaba de pisar el suelo viniendo del aire: entra «aterrizar».
+  if (actual.clip === 'caer' || actual.clip === 'saltar') {
+    return { clip: 'aterrizar', segundos: 0 };
+  }
+
+  // 4. En el suelo: la velocidad plana elige la pose.
+  const plana = velocidadPlana(estado);
+  const suelo: ClipTavi =
+    plana < CONFIG.velocidadQuieta
+      ? 'reposo'
+      : plana < CONFIG.velocidadCaminar
+        ? 'caminar'
+        : 'correr';
+  return quedarse(actual, suelo, dt);
 }
