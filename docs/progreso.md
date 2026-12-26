@@ -7,23 +7,23 @@
 
 ## Estado actual
 
-- **Fecha:** 2026-12-24 (jueves) · **al mediodía**
-- **Sesión:** **S03b · Personaje cartoon (Tavi)** → **🔄 en curso**
+- **Fecha:** 2026-12-25 (viernes) · **al mediodía**
+- **Sesión:** **S03b · Personaje cartoon (Tavi)** → **✅ CERRADA**
   (23-12: comparación y elección; 24-12: textura, contorno, rig y
-  animaciones **cerrados**, 9 posas miradas; **falta**: GLB + carga en
-  el juego + captura de cierre).
+  animaciones; **25-12: `tavi.glb` exportado y cargado en el juego**,
+  animándose, con respaldo a la cápsula si falta el modelo).
 - **Siguiente sesión:** **S04 · Obstáculos que se mueven + caídas y
-  muerte/vidas** (no se empieza hasta cerrar la S03b; ver
-  `plan-2027-01-07.md`).
-- **Checks de hoy (24-12), todos en verde:** `typecheck` ✅ · `lint` ✅ ·
-  `format:check` ✅ · `pruebas` ✅ (140) · `build` ✅ · `captura` ✅
-  **mirada** (tercera persona con cápsula provisional, sin errores en
+  muerte/vidas** (no empezar sin confirmar; ver `plan-2027-01-07.md`).
+- **Checks de hoy (25-12), todos en verde:** `typecheck` ✅ · `lint` ✅ ·
+  `format:check` ✅ · `pruebas` ✅ (148) · `build` ✅ · `captura` ✅
+  **mirada** (2 fotos: `captura.png` a Tavi en el disco de salida y
+  `captura-corriendo.png` en zancada por la calle; sin errores en
   consola).
 - **Diseño:** `diseno.md` **APROBADO** por el usuario (2026-12-16).
 - **Decisiones abiertas (no bloquean):** D001 (nombre), D002 (modo),
   D006 (estatuas), D007 (cooperación), D008 (táctil), D009 (red),
   D011 (cámara/texturas por jugador). **D030 (personaje Tavi) añadida
-  2026-12-24 con ADR-0020.**
+  2026-12-24 con ADR-0020 — ya ejecutada (GLB en juego 25-12).**
 - **git en marcha (2026-12-18):** repo público `JuanMTF/escape-rush`,
   rama `main`. Flujo acordado y anotado como **D021/ADR-0011**: el agente
   propone el commit (mensaje + ficheros) y el usuario lo revisa y aprueba
@@ -40,13 +40,21 @@
 - **S03 (2026-12-23):** entrada → intención → movimiento con Rapier,
   cámara dual con ajustes, vista de revisión por URL; **140 pruebas**;
   ADR-0018 (Rapier adelantado) y ADR-0019 (cámara).
-- **Ficheros tocados hoy (S03b):** `herramientas/personaje_comparacion.py`,
-  `personaje_tavi.py`, `personaje_textura.py`, `personaje_rig.py`
-  (nuevos), `public/modelos/tavi-textura.png`, `capturas/tavi-*.png`
-  (nuevos), `.gitignore` (ignora `__pycache__/` y `*.blend1`),
-  `docs/decisiones.md` (D030), `docs/adr/0020-*` (nuevo),
-  `docs/sesiones/sesion-03b-*` (nuevo), `docs/progreso.md`,
-  `docs/plan-2027-01-07.md`.
+- **Ficheros tocados hoy (S03b, 25-12):** `herramientas/personaje_glb.py`
+  (nuevo), `public/modelos/tavi.glb` y `tavi-textura.png` (regenerados),
+  `src/jugador/animaciones.ts` (nuevo), `src/jugador/vista.ts` (GLB +
+  mixer + respaldo), `src/main.ts` (vista asíncrona + `paso(dt)`),
+  `pruebas/animaciones.test.ts` (nuevo, 8 pruebas),
+  `herramientas/captura.mjs` (modo `corriendo`), `.prettierrc`
+  (`endOfLine: auto`), `docs/` (sesión S03b, plan, este progreso).
+  Borrado el temporal `herramientas/_ver_tavi.py`.
+- **Revisión de la mañana (25-12):** los 6 checks repetidos en verde;
+  las rocas "flotando" de la captura eran las piedras del
+  `cicloVertical` esperando arriba (no un fallo). `format:check` fallaba
+  en 49 ficheros por EOL: git había pasado los ficheros a CRLF y
+  Prettier pedía LF → arreglo acordado con el usuario:
+  **`"endOfLine": "auto"` en `.prettierrc`** (+ `opencode.json`
+  formateado; sigue sin seguimiento en git).
 
 ## Estado de las sesiones
 
@@ -56,7 +64,7 @@
 | S01 | Proyecto montado + escena + captura | ✅ |
 | S02 | Blockout del nivel 1 (templo) | ✅ |
 | S03 | Personaje, controles, cámara dual | ✅ |
-| S03b | Personaje cartoon: Tavi a GLB | 🔄 en curso (falta GLB + juego) |
+| S03b | Personaje cartoon: Tavi a GLB | ✅ |
 | S04 | Obstáculos que se mueven + caídas y muerte/vidas | ⬜ pendiente |
 | S05 | Reglas + pruebas Vitest | ⬜ pendiente |
 | S06 | Rivales de prueba + marcador | ⬜ pendiente |
@@ -239,3 +247,32 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
   `losa-resbaladiza`. **Commits y push: los hace el usuario** (D021)
   con la propuesta entregada al cerrar.
 - **Próxima sesión:** S04 — obstáculos sólidos + caídas y muerte/vidas.
+
+### S03b · 2026-12-23 a 2026-12-25 · Personaje cartoon (Tavi) — ✅
+- **Hecho:** comparación de dos candidatos → **Tavi** aprobado →
+  modelo detallado, UVs, textura 1024² horneada, contorno por casco
+  invertido (14.460 triángulos), rig de 20 huesos con pesos por pieza y
+  8 animaciones procedurales (9 posas miradas). **25-12:**
+  `herramientas/personaje_glb.py` → **`public/modelos/tavi.glb`**
+  (1,16 MB, textura embebida, 8 animaciones verificadas reimportando el
+  GLB); `jugador/vista.ts` lo carga con `GLTFLoader` + `AnimationMixer`
+  (foto con los pies en el suelo y escala a 1,70 m medida en el juego),
+  elige pose con `jugador/animaciones.ts` (lógica pura) y avanza con el
+  dt real; respaldo a la cápsula si el GLB falta (aviso, no error).
+  Nuevo modo `npm run captura -- corriendo`.
+- **Checks:** `typecheck` ✅ · `lint` ✅ · `format:check` ✅ ·
+  `pruebas` ✅ (**148**, 11 ficheros) · `build` ✅ · `captura` ✅
+  **mirada** (2 fotos: reposo en el disco, zancada por la calle).
+- **Arreglos que salieron de verificar:** el `read_factory_settings` de
+  Blender 5.1 dejaba el Cube de arranque y la medición salía de una
+  caja de 2 m (limpieza a mano); la primera foto `corriendo` salía en
+  reposo por soltar la W 0,25 s antes (la deceleración frena en ese
+  tiempo); `format:check` roto por EOL CRLF/LF → `endOfLine: auto`.
+- **Pendiente:** S04 = obstáculos que se mueven + caídas y muerte/vidas;
+  recorte de cámara con rayo (S04/S07); **quitar las figuras de escala**
+  del blockout (el personaje real ya entró: toca en S04, ADR-0012);
+  cablear las transiciones con `aterrizar`, `interactuar` y `victoria`
+  (ya exportadas en el GLB, sin usar).
+  **Commits y push: los hace el usuario** (D021).
+- **Próxima sesión:** S04 — obstáculos que se mueven + caídas y
+  muerte/vidas.
