@@ -47,8 +47,9 @@ if (marcaSalida === undefined) {
 
 const controlador = crearControladorJugador(mundo, marcaSalida.posicion);
 
-// Presentación: Tavi (GLB con animaciones; cápsula si falta el modelo) y
-// la cámara (D003: tercera por defecto, primera desde el botón de ajustes).
+// Presentación: Tavi (GLB con animaciones, con la cápsula de respaldo si
+// falta el modelo) y la cámara (D003: tercera por defecto, primera desde
+// el botón de ajustes).
 const vista = await crearVistaJugador();
 escena.add(vista.grupo);
 vista.sincronizar(controlador.estado());

@@ -2,9 +2,12 @@
 // Uso: npm run captura  →  capturas/captura.png
 //      npm run captura -- primera  →  capturas/captura-primera.png
 //      npm run captura -- mercado  →  capturas/captura-mercado.png
+//      npm run captura -- corriendo  →  capturas/captura-corriendo.png
 // (S03: `primera` pulsa el botón de ajustes de cámara; `mercado` entra en
 // la vista libre desde la posición que manda la URL, para revisar las
-// tiendas y los puestos sin tener que jugar el nivel.)
+// tiendas y los puestos sin tener que jugar el nivel. S03b: `corriendo`
+// mantiene pulsada la W para fotografiar a Tavi en carrera, que es lo
+// que comprueba la animación de correr y la sombra en el suelo.)
 //
 // Chromium corre sin GPU con --use-angle=swiftshader porque la máquina no
 // tiene tarjeta gráfica (problema conocido en AGENTS.md §12).
@@ -18,12 +21,12 @@ const raiz = fileURLToPath(new URL('..', import.meta.url));
 const puerto = 5199;
 const urlBase = `http://localhost:${puerto}/`;
 
-// Argumento opcional: ninguno (jugador), `primera` o `mercado`.
+// Argumento opcional: ninguno (jugador), `primera`, `mercado` o `corriendo`.
 const argumento = process.argv[2];
-const argumentos = ['primera', 'mercado'];
+const argumentos = ['primera', 'mercado', 'corriendo'];
 if (argumento !== undefined && !argumentos.includes(argumento)) {
   console.error(
-    `Argumento desconocido: "${argumento}". Uso: npm run captura [-- primera|mercado]`,
+    `Argumento desconocido: "${argumento}". Uso: npm run captura [-- primera|mercado|corriendo]`,
   );
   process.exit(1);
 }
@@ -168,10 +171,30 @@ try {
     );
   }
 
-  if (!existsSync(join(raiz, 'capturas'))) {
-    mkdirSync(join(raiz, 'capturas'));
+  // Cada modo puede decidir cuándo disparar la foto (el de `corriendo`
+  // la hace con la tecla pulsada); por defecto se dispara al final.
+  let fotografiado = false;
+
+  if (argumento === 'corriendo') {
+    // La W se MANTIENE pulsada (no `press`, que con SwiftShader a ~10
+    // fps solo daría un fotograma de intención): Tavi acelera, sale del
+    // disco y corre por la calle. La foto se dispara CON LA TECLA AÚN
+    // PULSADA: si se suelta antes, la deceleración (24 m/s²) lo frena
+    // en 0,25 s y la foto sale en reposo (así salió la primera: mirada,
+    // corregida el 25-12).
+    await pagina.keyboard.down('KeyW');
+    await new Promise((resolver) => setTimeout(resolver, 1600));
+    await pagina.screenshot({ path: destino });
+    fotografiado = true;
+    await pagina.keyboard.up('KeyW');
   }
-  await pagina.screenshot({ path: destino });
+
+  if (!fotografiado) {
+    if (!existsSync(join(raiz, 'capturas'))) {
+      mkdirSync(join(raiz, 'capturas'));
+    }
+    await pagina.screenshot({ path: destino });
+  }
 
   if (errores.length > 0) {
     console.error('Errores en la página:');

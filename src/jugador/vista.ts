@@ -54,14 +54,7 @@ interface TaviCargado {
 async function cargarTavi(): Promise<TaviCargado | null> {
   try {
     const gltf = await new GLTFLoader().loadAsync(RUTA_TAVI);
-    // Sombras en todas las mallas del modelo (el resto del nivel igual).
-    gltf.scene.traverse((nodo) => {
-      if (nodo instanceof THREE.Mesh) {
-        nodo.castShadow = true;
-        nodo.receiveShadow = true;
-      }
-    });
-    return { objeto: gltf.scene, animaciones: gltf.animations };
+    return { objeto: prepararTavi(gltf.scene), animaciones: gltf.animations };
   } catch (error) {
     console.warn(
       `No se pudo cargar ${RUTA_TAVI}: se usará la cápsula provisional. ` +
@@ -71,6 +64,46 @@ async function cargarTavi(): Promise<TaviCargado | null> {
     );
     return null;
   }
+}
+
+/**
+ * Pone el GLB en forma para el juego (fusión de las dos ramas de la
+ * S03b): los pies en el origen del grupo y la altura ajustada a
+ * `CONFIG.alturaJugador`.
+ *
+ * Medir aquí en vez de fiarse de la medida de Blender hace que el
+ * modelo aguante cualquier cambio de escala en el modelado. Si el GLB
+ * ya viene perfecto, es un no-op.
+ *
+ * De paso quedan las sombras en todas las mallas (el resto del nivel,
+ * igual).
+ */
+function prepararTavi(escena: THREE.Object3D): THREE.Group {
+  escena.updateWorldMatrix(true, true);
+  const caja = new THREE.Box3().setFromObject(escena);
+  const centro = caja.getCenter(new THREE.Vector3());
+  const alto = caja.getSize(new THREE.Vector3()).y;
+  // Escala ANTES de calcular el desplazamiento: el desplazamiento se
+  // aplica en el padre y no lo escala nadie (por eso va multiplicada).
+  const escala = alto > 0 ? CONFIG.alturaJugador / alto : 1;
+
+  const contenido = new THREE.Group();
+  escena.position.set(
+    -escala * centro.x,
+    -escala * caja.min.y,
+    -escala * centro.z,
+  );
+  escena.scale.setScalar(escala);
+  contenido.add(escena);
+
+  escena.traverse((nodo) => {
+    const malla = nodo as THREE.Mesh;
+    if (malla.isMesh) {
+      malla.castShadow = true;
+      malla.receiveShadow = true;
+    }
+  });
+  return contenido;
 }
 
 /** Coloca el grupo en los pies del cuerpo con su giro (igual que antes). */

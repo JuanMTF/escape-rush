@@ -51,19 +51,22 @@ hasta el GLB cargado en el juego.
        triángulos con contorno), esqueleto de 20 huesos con **pesos por
        pieza** y 8 animaciones; 9 fotos de posas **miradas**.
 5. [x] GLB embebido en `public/modelos/tavi.glb` (script nuevo
-       `herramientas/personaje_glb.py` que reutiliza `construir_rig()`):
-       **1.164 KB**, altura 1,734 m, suela en −0,012 m, 8 animaciones
-       embebidas y textura empaquetada.
-6. [x] Carga en el juego (`vista.ts` async con `GLTFLoader` +
-       `AnimationMixer`, fundidos de 0,15 s y fallback a cápsula con
-       aviso si el GLB falta); colisión intacta (la cápsula de Rapier no
-       cambia). Lógica pura de clips en `jugador/animaciones.ts` con
-       **15 pruebas nuevas**.
-7. [x] Checks en verde el 24-12 (`typecheck`, `lint`, `format:check`,
-       `pruebas` **155**, `build`) y capturas **miradas**:
-       `captura.png`, `captura-tavi.png` (con lupa) y `captura-correr.png`.
-       Docs: D030/ADR-0020 y este checklist; **D031/ADR-0021** añadidas
-       por el montaje del Blender MCP.
+       `herramientas/personaje_glb.py` que reutiliza `construir_rig()` y
+       **reimporta el GLB para comprobarlo**: 8 animaciones, 1,734 m,
+       pies en z=−0,012 — el 25-12).
+6. [x] Carga en el juego (`GLTFLoader` + `AnimationMixer` en
+       `jugador/vista.ts`, fundidos de 0,15 s), sustituyendo a la
+       cápsula; colisión intacta (la cápsula de Rapier no cambia). Si el
+       GLB falta o viene roto, **respaldo a la cápsula** con aviso en
+       consola (no error). Elige pose con `jugador/animaciones.ts`
+       (lógica pura).
+7. [x] Checks en verde (las dos ramas): `typecheck`, `lint`,
+       `format:check`, `pruebas` (**148** en una rama, **155** en la
+       otra — 15 de `animaciones.test.ts`), `build`, y capturas
+       **miradas** (`captura.png`, `captura-tavi.png` con lupa,
+       `captura-correr.png` y `captura-corriendo.png` en zancada).
+       Docs: D030/ADR-0020, **D031/ADR-0021** (Blender MCP), progreso
+       y plan.
 
 ## Ampliación pedida por el usuario (24-12)
 
@@ -149,20 +152,42 @@ el 25-12 (resumen completo en `docs/progreso.md`):
 
 ## Cómo probarlo
 
-- [x] `typecheck`, `lint`, `format:check`, `pruebas` (140), `build` en
+- [x] `typecheck`, `lint`, `format:check`, `pruebas` (148), `build` en
        verde (24-12) y `captura` **mirada** (sin errores en consola).
 - [x] La comparación se ve claramente y el usuario elige (Tavi, 23-12).
-- [x] El modelo en juego: escala correcta (1,70 m), orientación (mira a
-      donde corre), animación reproduciéndose (usuario: "tavi se mueve
-      bien") y sin errores en consola.
+- [x] El modelo en juego: escala correcta (1,70 m medidos en la vista y
+      ajustados al cargar), orientación (mira hacia +Z, la dirección de
+      la carrera), animación reproduciéndose (foto `captura-corriendo.png`
+      en zancada; usuario: "tavi se mueve bien") y sin errores en
+      consola.
 
 ## Criterios para darla por terminada
 
-- [ ] Hay al menos **un personaje humano cartoon** en la escena (o la
+- [x] Hay al menos **un personaje humano cartoon** en la escena (o la
       elección del usuario hecha y anotada si se parte en dos sesiones).
-- [ ] El GLB no depende de rutas rotas y entra por `GLTFLoader`.
-- [ ] Docs y checklist al día.
+- [x] El GLB no depende de rutas rotas y entra por `GLTFLoader`.
+- [x] Docs y checklist al día.
 
 ## Resumen (al cerrar)
 
-*(pendiente)*
+- **2026-12-25 · S03b cerrada.** `herramientas/personaje_glb.py` exporta
+  `public/modelos/tavi.glb` (1,16 MB, 14.460 triángulos, 20 huesos, 8
+  animaciones y textura embebida) reutilizando `construir_rig()`; el
+  guion reimporta el GLB y comprueba animaciones y medida solo. En el
+  juego, `jugador/vista.ts` lo carga con `GLTFLoader`, lo apoya en los
+  pies y lo escala a `CONFIG.alturaJugador`, mueve el `AnimationMixer`
+  con el dt real del fotograma y elige pose con `jugador/animaciones.ts`
+  (reposo/caminar/correr/saltar/caer, lógica pura con 8 pruebas).
+  Respaldos: si el GLB falta → cápsula de la S03 con aviso; si falta una
+  animación concreta → se queda en la anterior.
+- **Notas:** el exportador de Blender 5.1 trae las 8 acciones sin tocar
+  nada (verificado leyendo el JSON del GLB). `read_factory_settings`
+  dejaba el Cube de arranque y descuadraba la medida (arreglado limpiando
+  la escena a mano). Nuevo modo `npm run captura -- corriendo` (foto con
+  la W pulsada: soltarla antes hacía salir a Tavi en reposo, porque la
+  deceleración frena en 0,25 s).
+- **Checks (25-12):** `typecheck` ✅ · `lint` ✅ · `format:check` ✅ ·
+  `pruebas` ✅ (148) · `build` ✅ · `captura` ✅ **mirada** (`captura.png`
+  en el disco y `captura-corriendo.png` en zancada por la calle).
+- **Commits: los hace el usuario** (D021) con la propuesta que se le
+  entrega al cerrar.
