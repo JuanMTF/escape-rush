@@ -254,6 +254,9 @@ Todo vive en `docs/`:
   anota el resumen. (Las sesiones S08+ se crean al llegar a ellas.)
 - **`docs/prompts.md`** — plantillas reutilizables y registro de los
   prompts que dieron buen resultado.
+- **`docs/modelado-3d.md`** — flujo de **modelado 3D gratis** con el agente
+  (Blender MCP, librerías CC0, demos sin registro, qué herramientas cuestan
+  dinero); decisión **D032**.
 
 **Flujo diario (ADR-0004):** por la mañana se revisa lo del día anterior
 → se trabaja la sesión del plan → al cerrar: checks en verde, checklist
