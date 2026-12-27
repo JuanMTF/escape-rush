@@ -34,10 +34,11 @@ if (contenedor === null) {
 // antes de montar el nivel. El nivel sigue siendo solo datos.
 const modelos = await cargarModelos();
 
-// Los tiempos de los cruces se sortean al arrancar (petición del usuario
-// del 2026-12-20: "un paso aleatorio para que piensen un poco"): mismos
-// datos, ritmo distinto en cada partida. Con la semilla guardada, la
-// carrera se puede repetir igual (ver `mapa/azar.ts`).
+// Los tiempos de los cruces y el SITIO de las piedras que caen se sortean
+// al arrancar (petición del usuario 2026-12-20 y 2026-12-27: "que sea
+// aleatorio"): mismos datos, ritmo y puntos de caída distintos en cada
+// partida. Con la semilla guardada, la carrera se puede repetir igual
+// (ver `mapa/azar.ts`).
 // Los DATOS se guardan aparte: las físicas y las reglas leen de ahí
 // (S04), porque `construirNivel` solo devuelve lo dibujado.
 const datosNivel = sortearAzar(NIVEL_1, Date.now());

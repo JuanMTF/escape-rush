@@ -33,6 +33,12 @@ export const MODELOS = {
   barril: { archivo: 'barril.glb' },
   /** Jabalí que cruza el corredor (≈1 m): el único animal del nivel. */
   animal: { archivo: 'animal.glb' },
+  /**
+   * Fuente maya (P2, reparto D034): escalonada con tazón de agua
+   * turquesa (≈3,8 m de alto). Ojo: este GLB NO sale de `modelos.py`
+   * sino de `herramientas/fuente-maya.py` (se creó sola, 2026-12-27).
+   */
+  fuente: { archivo: 'fuente.glb' },
 } as const;
 
 /** Identificador de modelo válido (lo que va en `Caja.modelo`). */

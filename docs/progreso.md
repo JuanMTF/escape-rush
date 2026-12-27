@@ -7,18 +7,21 @@
 
 ## Estado actual
 
-- **Fecha:** 2026-12-27 (sábado) · **tarde**
+- **Fecha:** 2026-12-27 (sábado) · **tarde/noche**
 - **Sesión:** **S04 · Obstáculos que se mueven + caídas y muerte/vidas**
   → **✅ en verde** (hecha hoy; decisiones tomadas por el usuario por el
   chat → **D035/ADR-0025**). Falta solo la **jugada manual** de Juan en
   el navegador (caer, morir bajo roca, empuje, losa, coyote/buffer).
+- **También hoy:** ajuste de las piedras que caen (**enmienda D027**,
+  sortean Z ±2,5 m) y **fuente maya** (P2) modelada por guion y colocada
+  sobre la losa resbaladiza — ver resumen de S04 abajo.
 - **Siguiente sesión:** **S05 · Reglas + pruebas Vitest** — o antes, si
   llegan: integrar `puestos.glb` + `npc-1..4.glb` en `src/mapa/nivel-1.ts`
   (esperando las coordenadas de @casa).
 - **Checks de hoy (27-12), todos en verde:** `typecheck` ✅ · `lint` ✅ ·
-  `format:check` ✅ · `pruebas` ✅ (**192**, +37 nuevas) · `build` ✅ ·
-  `captura` ✅ **mirada** (HUD «Vidas: 3», personaje en el disco de
-  salida, sin errores en consola).
+  `format:check` ✅ · `pruebas` ✅ (**195**, +40 nuevas) · `build` ✅ ·
+  `captura` ✅ **mirada** (HUD «Vidas: 3» + `captura-fuente.png` con la
+  fuente en su sitio, sin errores en consola).
 - **Paso C de Tavi (25-12 noche), hecho por el agente con el visto
   bueno del usuario** (respondió "opción 1" + 4 puntos más), guion nuevo
   `herramientas/personaje_pulido.py` (idempotente) y rig re-ejecutado
@@ -411,4 +414,32 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
   **recorte de cámara con rayo** (propuesto S07); integración de
   `puestos.glb` + `npc-1..4.glb` (esperando coordenadas de @casa).
   **Commits y push: los hace el usuario** (D021).
+- **Ajuste tras probarlo (petición de Juan por el chat, #136-#138):**
+  las piedras que caen **cambian de sitio en cada pasada** —
+  `sortearAzar` sortea además la base en **Z (±2,5 m**, `RANGO_CAIDA`;
+  la X no se toca para no salir de la calle) y la **sombra de aviso le
+  sigue** (**enmienda D027**); las piedras siguen **visibles** mientras
+  esperan arriba («es un entrenamiento»). Comprobado de nuevo:
+  `typecheck` ✅ · `lint` ✅ · `format:check` ✅ · `pruebas` ✅
+  (**195**, +3) · `build` ✅ · `captura` ✅ **mirada** (sin errores en
+  consola).
+- **Fuente maya (P2 del reparto D034, petición de Juan #140/#142):**
+  modelada con Blender 4.5 **por guion** (`herramientas/fuente-maya.py`,
+  sin addon): base escalonada de 3 plataformas con greca, tazón circular
+  con agua turquesa (cenote) y columna con manantial →
+  `public/modelos/fuente.glb` (100 KB), dada de alta en el catálogo
+  (`modelos.ts`) y colocada **sobre la losa resbaladiza** en
+  `nivel-1.ts` (6,2 m de base, apoyada en y = 0,15). Renders de revisión
+  (`fuente-render.py`, Cycles): `capturas/fuente-01/02/03` **mirados**.
+  Arreglos que salieron de mirar: **z-fighting** en las greca
+  (caras coplánas → manchas negras) y **EEVEE en blanco sin GPU** →
+  renders con Cycles + `view_transform: Standard`.
+  Nueva vista de captura `npm run captura -- fuente`
+  (`herramientas/captura.mjs`; antes solo existía la de `mercado`).
+  **Checks:** `typecheck` ✅ · `lint` ✅ · `format:check` ✅ ·
+  `pruebas` ✅ (**195**) · `build` ✅ · `captura` ✅ **mirada**
+  (`captura-fuente.png`: fuente en su sitio, sin errores en consola).
+  **Pregunta abierta en el chat (#146):** si el agua de la fuente debe
+  añadir charco resbaladizo propio (propuesta: no, la losa ya resbala
+  entera).
 - **Próxima sesión:** S05 — reglas + pruebas Vitest.

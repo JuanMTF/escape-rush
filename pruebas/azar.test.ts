@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { crearDado, sortearAzar } from '../src/mapa/azar';
+import { crearDado, RANGO_CAIDA, sortearAzar } from '../src/mapa/azar';
 import { NIVEL_1 } from '../src/mapa/nivel-1';
+import type { Marca } from '../src/mapa/tipos';
 
 /**
  * El usuario pidió (2026-12-20) que los cruces tengan "un paso aleatorio
@@ -62,6 +63,7 @@ describe('sorteo de la partida', () => {
     const a = sortearAzar(NIVEL_1, 4242);
     const b = sortearAzar(NIVEL_1, 4242);
     expect(a.obstaculos).toEqual(b.obstaculos);
+    expect(a.marcas).toEqual(b.marcas);
   });
 
   it('los tiempos sorteados siguen dentro del rango jugable', () => {
@@ -81,20 +83,83 @@ describe('sorteo de la partida', () => {
     }
   });
 
-  it('no toca las piedras que caen (su aviso depende de esa pauta)', () => {
-    const original = caidas().map((o) => o.movimiento);
-    const sorteado = sortearAzar(NIVEL_1, 777)
-      .obstaculos.filter((o) => o.movimiento?.tipo === 'cicloVertical')
-      .map((o) => o.movimiento);
-    expect(sorteado).toEqual(original);
+  it('no toca los TIEMPOS de las piedras que caen (su aviso depende)', () => {
+    const pauta = (nivel: typeof NIVEL_1): unknown[] =>
+      nivel.obstaculos
+        .filter((o) => o.movimiento?.tipo === 'cicloVertical')
+        .map((o) => {
+          const m = o.movimiento;
+          if (m?.tipo !== 'cicloVertical') return null;
+          return [
+            m.altura,
+            m.esperaArriba,
+            m.duracionCaida,
+            m.esperaSuelo,
+            m.desfase,
+          ];
+        });
+    expect(pauta(sortearAzar(NIVEL_1, 777))).toEqual(pauta(NIVEL_1));
   });
 
-  it('no toca nada que no sea un obstáculo', () => {
+  it('cambia el SITIO de las piedras que caen según la semilla (27-12)', () => {
+    const zetas = (semilla: number): string =>
+      sortearAzar(NIVEL_1, semilla)
+        .obstaculos.filter((o) => o.movimiento?.tipo === 'cicloVertical')
+        .map((o) =>
+          o.movimiento?.tipo === 'cicloVertical'
+            ? o.movimiento.base.z.toFixed(4)
+            : '',
+        )
+        .join('|');
+    expect(zetas(111)).not.toBe(zetas(222));
+  });
+
+  it('las piedras solo se mueven en Z y como mucho RANGO_CAIDA', () => {
+    for (const semilla of [1, 7, 99999]) {
+      const original = new Map(caidas().map((o) => [o.id, o]));
+      for (const pieza of sortearAzar(NIVEL_1, semilla).obstaculos) {
+        if (pieza.movimiento?.tipo !== 'cicloVertical') continue;
+        const antes = original.get(pieza.id);
+        expect(antes).toBeDefined();
+        if (antes?.movimiento?.tipo !== 'cicloVertical') continue;
+        expect(pieza.movimiento.base.x).toBe(antes.movimiento.base.x);
+        expect(
+          Math.abs(pieza.movimiento.base.z - antes.movimiento.base.z),
+        ).toBeLessThanOrEqual(RANGO_CAIDA + 1e-9);
+        expect(pieza.posicion.x).toBe(antes.posicion.x);
+      }
+    }
+  });
+
+  it('la sombra de aviso sigue el sitio de SU piedra', () => {
+    for (const semilla of [3, 12345]) {
+      const nivel = sortearAzar(NIVEL_1, semilla);
+      for (const marca of nivel.marcas) {
+        if (marca.vinculo === undefined) continue;
+        const piedra = nivel.obstaculos.find((o) => o.id === marca.vinculo);
+        expect(piedra).toBeDefined();
+        if (piedra?.movimiento?.tipo !== 'cicloVertical') continue;
+        expect(marca.posicion.x).toBe(piedra.movimiento.base.x);
+        expect(marca.posicion.z).toBeCloseTo(piedra.movimiento.base.z, 10);
+      }
+    }
+  });
+
+  it('no toca nada que no sea un obstáculo ni su aviso', () => {
     const nivel = sortearAzar(NIVEL_1, 5);
     expect(nivel.suelos).toEqual(NIVEL_1.suelos);
     expect(nivel.estructura).toEqual(NIVEL_1.estructura);
-    expect(nivel.marcas).toEqual(NIVEL_1.marcas);
     expect(nivel.vista).toEqual(NIVEL_1.vista);
+    // De las marcas solo se mueven las sombras de aviso de las piedras
+    // sorteadas; el resto (salida, checkpoints, flechas) ni se enteran.
+    const avisos = (n: typeof NIVEL_1): Marca[] =>
+      n.marcas.filter((m) => m.vinculo !== undefined);
+    const sinAvisos = (n: typeof NIVEL_1): Marca[] =>
+      n.marcas.filter((m) => m.vinculo === undefined);
+    expect(sinAvisos(nivel)).toEqual(sinAvisos(NIVEL_1));
+    expect(avisos(nivel).map((m) => m.id)).toEqual(
+      avisos(NIVEL_1).map((m) => m.id),
+    );
   });
 
   it('no modifica el nivel original (los datos son de solo lectura)', () => {

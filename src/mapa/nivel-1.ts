@@ -537,6 +537,26 @@ const ESTRUCTURA: Caja[] = [
   caja('pedestal-1', 2, 1.5, 2, -6, 0.75, 160, PALETA.caliza, 'Estatua 1'),
   caja('pedestal-2', 2, 1.5, 2, 0, 0.75, 172, PALETA.caliza, 'Estatua 2'),
   caja('pedestal-3', 2, 1.5, 2, 6, 0.75, 160, PALETA.caliza, 'Estatua 3'),
+  // ... y la FUENTE MAYA encima (P2 del reparto D034, petición de Juan
+  // 2026-12-27: "hay que poner alguna fuente en donde está lo verde").
+  // Base de 6,12 m sobre los 10×14 de la losa: sobran ~1,9 m por lado
+  // para esquivarla (y el suelo resbala). El GLB es de `fuente-maya.py`.
+  modelar(
+    caja(
+      'fuente-maya',
+      6.2,
+      3.79,
+      6.2,
+      0,
+      // La losa tiene el borde superior en y = 0,15: la fuente se apoya
+      // AHÍ (si no, se hundiría medio metro en la losa).
+      0.15 + 3.79 / 2,
+      86,
+      PALETA.caliza,
+      'Fuente escalonada maya (P2)',
+    ),
+    'fuente',
+  ),
 ];
 
 /* ───────────────────── Naturaleza y atrezzo de la calle ───────────────── */
