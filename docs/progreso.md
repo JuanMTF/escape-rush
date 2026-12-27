@@ -7,27 +7,18 @@
 
 ## Estado actual
 
-- **Fecha:** 2026-12-25 (viernes) · **por la tarde/noche**
-- **Sesión:** **S03b · Personaje cartoon (Tavi)** → **🔄 en curso**
-  (23-12: comparación y elección; 24-12: textura, contorno, rig,
-  animaciones, **GLB y carga en juego cerrados**; 25-12: **planes A+B y
-  C cerrados** — acabado + esqueleto y 8 animaciones, y después pulido
-  de la cabeza/manos/botas/trenza con el usuario; **ampliación
-  abierta**: revisar el **nivel 1 cosa a cosa** hasta el OK del
-  usuario).
-- **Siguiente sesión:** **S04 · Obstáculos que se mueven + caídas y
-  muerte/vidas** (**bloqueada** hasta el OK del usuario sobre el nivel 1;
-  ver `plan-2027-01-07.md`).
-- **Checks de hoy (25-12), todos en verde (rehechos tras el paso C):**
-  `typecheck` ✅ · `lint` ✅ · `format:check` ✅ · `pruebas` ✅ (155) ·
-  `build` ✅ · `captura` ✅ **sin errores en consola**; la animación en
-  juego se verificó por diff de píxeles
-  (`herramientas/_verificar-animacion.mjs`). La captura se verificó
-  **por muestreo de píxeles** (`muestrear-png.mjs`: cielo, personaje
-  verde al centro, círculo amarillo, HUD, trenza fuera del lado
-  derecho), porque la herramienta de imágenes devolvía adjuntos
-  equivocados (ver aviso abajo) — **el usuario debe mirar
-  `capturas/captura.png` para cerrar el visto bueno visual**.
+- **Fecha:** 2026-12-27 (sábado) · **tarde**
+- **Sesión:** **S04 · Obstáculos que se mueven + caídas y muerte/vidas**
+  → **✅ en verde** (hecha hoy; decisiones tomadas por el usuario por el
+  chat → **D035/ADR-0025**). Falta solo la **jugada manual** de Juan en
+  el navegador (caer, morir bajo roca, empuje, losa, coyote/buffer).
+- **Siguiente sesión:** **S05 · Reglas + pruebas Vitest** — o antes, si
+  llegan: integrar `puestos.glb` + `npc-1..4.glb` en `src/mapa/nivel-1.ts`
+  (esperando las coordenadas de @casa).
+- **Checks de hoy (27-12), todos en verde:** `typecheck` ✅ · `lint` ✅ ·
+  `format:check` ✅ · `pruebas` ✅ (**192**, +37 nuevas) · `build` ✅ ·
+  `captura` ✅ **mirada** (HUD «Vidas: 3», personaje en el disco de
+  salida, sin errores en consola).
 - **Paso C de Tavi (25-12 noche), hecho por el agente con el visto
   bueno del usuario** (respondió "opción 1" + 4 puntos más), guion nuevo
   `herramientas/personaje_pulido.py` (idempotente) y rig re-ejecutado
@@ -131,7 +122,7 @@
 | S02 | Blockout del nivel 1 (templo) | ✅ |
 | S03 | Personaje, controles, cámara dual | ✅ |
 | S03b | Personaje cartoon: Tavi a GLB | 🔄 en curso (GLB ✅; ampliación: formas de Tavi + nivel 1) |
-| S04 | Obstáculos que se mueven + caídas y muerte/vidas | ⬜ pendiente |
+| S04 | Obstáculos que se mueven + caídas y muerte/vidas | ✅ (falta jugada manual) |
 | S05 | Reglas + pruebas Vitest | ⬜ pendiente |
 | S06 | Rivales de prueba + marcador | ⬜ pendiente |
 | S07 | Integración sesión 4 completa + docs | ⬜ pendiente |
@@ -167,33 +158,30 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
 ## Check de cierre de jornada (antes de "buenas noches")
 
 - [x] La sesión actual está marcada en su checklist (`sesiones/`) →
-      S03b: **plan A+B cerrado hoy (2026-12-25)**, ver resumen abajo y
-      en `sesion-03b-personaje-cartoon.md`.
+      S04: **cerrada hoy (2026-12-27)**, ver resumen abajo y en
+      `sesion-04-fisicas-rapier.md`.
 - [x] `npm run typecheck` pasa → **verde**.
-- [x] `npm run pruebas` pasa → **verde**: **155 pruebas** (11 ficheros).
+- [x] `npm run pruebas` pasa → **verde**: **192 pruebas** (13 ficheros).
 - [x] `npm run build` pasa → **verde** (aviso de tamaño de chunk por
-      three.js, pendiente de mirar en S14).
+      three.js + Rapier, pendiente de mirar en S14).
 - [x] `npm run lint` pasa → **verde** (ESLint + typescript-eslint, D015).
-- [x] `npm run format:check` pasa → **verde** (Prettier, D015; hoy se
-      formatearon 10 ficheros que se habían quedado sin formatear en
-      sesiones anteriores).
+- [x] `npm run format:check` pasa → **verde** (Prettier, D015).
 - [x] `npm run captura` **mirada** → **verde**: `captura.png` con el
-      modelo nuevo (brazos colgando, orientación correcta, colores
-      correctos, sin errores en consola). Además la animación en juego
-      se comprobó **por diff de píxeles** entre dos fotos 600 ms aparte
-      con `_verificar-animacion.mjs` (el personaje se mueve).
+      HUD «Vidas: 3», personaje en el disco de salida, rocas del
+      `cicloVertical` en su sitio y **sin errores en consola**.
 - [x] Sin `any`, sin `@ts-ignore`, sin logs, sin código duplicado →
       `typecheck` estricto en verde y código revisado.
 - [x] `docs/progreso.md` refleja el estado real de hoy.
 - [x] Si algo quedó pendiente: está escrito **qué falta y el siguiente
-      paso exacto**, y se avisa al usuario → **cabeza de Tavi**: capucha
-      cerrada sin cara y trenza en el lado equivocado (pregunta
-      lanzada al usuario hoy; no se toca sin su visto bueno).
-      **Commits y push: los hace el usuario** (D021); la propuesta con
-      la lista de ficheros se le entrega al cerrar.
-- [x] Decisiones nuevas → `decisiones.md` + ADR → ninguna nueva hoy:
-      los brazos colgados los decidió el usuario respondiendo a la
-      pregunta del agente; el resto es implementación de ADR-0021.
+      paso exacto**, y se avisa al usuario → **jugada manual** de la S04
+      en el navegador; **figuras de escala** del blockout (ADR-0012);
+      **recorte de cámara con rayo** (propuesto para S07); integración
+      de `puestos.glb` + `npc-1..4.glb` (esperando coordenadas de
+      @casa). **Commits y push: los hace el usuario** (D021); la
+      propuesta con la lista de ficheros se le entrega al cerrar.
+- [x] Decisiones nuevas → `decisiones.md` + ADR → **D035/ADR-0025**
+      (reglas de peligro de la S04, respondidas por el usuario por el
+      chat: «1 si 2 si 3 si»).
 
 > **A partir de hoy las cuatro casillas de checks son obligatorias** en cada
 > cierre (typecheck, pruebas, build, captura).
@@ -391,3 +379,36 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
   ficheros al cerrar.
 - **Próxima sesión:** acabar la cabeza de Tavi si el usuario lo aprueba
   → después revisión del nivel 1 → S04.
+
+### S04 · 2026-12-27 · Obstáculos que se mueven + caídas y muerte/vidas — ✅
+- **Decisiones (por el chat, «1 si 2 si 3 si»):** caer = **1 vida +
+  último checkpoint**; sin vidas = **vuelta a la salida** con el
+  cronómetro corriendo; **coyote time + buffer**; **rocas que caen
+  matan**, lo que cruza empuja, la losa resbala → **D035/ADR-0025**.
+- **Hecho:**
+  1. `partida/estado.ts` (vidas, checkpoints en el plano XZ, caídas) y
+     `partida/peligros.ts` (AABB del obstáculo **movido**, toque exacto
+     de cápsula-caja, reacción por tipo, `esResbaladiza`) — puras.
+  2. `fisica/obstaculos.ts`: cuerpo **cinemático de posición** por
+     obstáculo, sincronizado con `posicionEn()` antes de
+     `mundo.avanzar(dt)` (misma función que los dibuja).
+  3. `controlador.ts`: `puedeSaltar` + `siguientesRelojes` (coyote 0,1 s
+     + buffer 0,1 s; un salto gasta el coyote → sin doble salto),
+     `empujar` (choque con lo que cruza) y `reubicar` (reaparición).
+  4. `main.ts`: `resolverPeligros()` y `perderVida()` en el paso fijo +
+     HUD de vidas y avisos (`ui/hud.ts`) + aceleración reducida sobre
+     la losa (campo `resbaladiza` en `Caja`, marcado en `nivel-1.ts`).
+- **Checks:** `typecheck` ✅ · `lint` ✅ · `format:check` ✅ ·
+  `pruebas` ✅ (**192**, +37) · `build` ✅ · `captura` ✅ **mirada**
+  (HUD «Vidas: 3», sin errores en consola).
+- **Arreglos que salieron de verificar:** `construirNivel` devuelve lo
+  dibujado, no los datos → las físicas y las reglas leen de
+  `datosNivel` (el nivel sorteado) para no desincronizar el `desfase`;
+  TS no recuerda el chequeo de `marcaSalida` dentro de otra función →
+  constante ya comprobada `posicionSalida`.
+- **Pendiente:** jugada manual de Juan (caer, roca, empuje, losa,
+  coyote/buffer); **figuras de escala** del blockout (ADR-0012);
+  **recorte de cámara con rayo** (propuesto S07); integración de
+  `puestos.glb` + `npc-1..4.glb` (esperando coordenadas de @casa).
+  **Commits y push: los hace el usuario** (D021).
+- **Próxima sesión:** S05 — reglas + pruebas Vitest.

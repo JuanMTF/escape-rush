@@ -91,6 +91,11 @@ function acercar(actual: number, objetivo: number, paso: number): number {
  * @param giro radianes de la cámara (solo para saber hacia dónde corre)
  * @param enSuelo si tiene el suelo debajo
  * @param dt siempre 1/60
+ * @param saltoPermitido si este paso se puede saltar: suelo normal, coyote
+ *   time o buffer de salto (S04). Por defecto vale el de siempre
+ *   (`enSuelo` y la tecla), así las pruebas antiguas siguen valiendo.
+ * @param aceleracion m/s² con la que se acerca a la velocidad deseada
+ *   (la normal de `CONFIG`, o la baja de una losa resbaladiza)
  */
 export function siguienteVelocidad(
   velocidad: Punto3,
@@ -98,16 +103,20 @@ export function siguienteVelocidad(
   giro: number,
   enSuelo: boolean,
   dt: number,
+  saltoPermitido: boolean = enSuelo && intencion.saltar,
+  aceleracion: number = CONFIG.aceleracionJugador,
 ): Punto3 {
   const deseada = velocidadDeseada(intencion, giro);
-  const paso = CONFIG.aceleracionJugador * dt;
+  const paso = aceleracion * dt;
 
   let vertical = velocidad.y;
-  if (enSuelo) {
+  if (saltoPermitido) {
+    // Salta también desde el aire (coyote time): por eso el orden cambia.
+    vertical = CONFIG.velocidadSalto;
+  } else if (enSuelo) {
     // En el suelo la caída se corta: si no, la gravedad acumulada haría
     // que el jugador se hundiera o que el salto saliese siempre igual.
-    if (intencion.saltar) vertical = CONFIG.velocidadSalto;
-    else if (vertical < 0) vertical = 0;
+    if (vertical < 0) vertical = 0;
   } else {
     vertical += CONFIG.gravedad * dt;
   }
@@ -117,6 +126,62 @@ export function siguienteVelocidad(
     y: vertical,
     z: acercar(velocidad.z, deseada.z, paso),
   };
+}
+
+/** Lo que hace falta para decidir si se puede saltar (S04). */
+export interface MomentoSalto {
+  /** Tiene el suelo debajo en este paso. */
+  enSuelo: boolean;
+  /** Está pulsando el salto ahora mismo. */
+  saltando: boolean;
+  /** Segundos desde que dejó de tener suelo (0 si lo tiene). */
+  sinSueloDesde: number;
+  /** Segundos desde que pulsó saltar por última vez. */
+  saltarDesde: number;
+}
+
+/**
+ * ¿Se puede saltar en este paso? PURA.
+ *
+ * Dos tolerancias, ambas de `CONFIG`:
+ * - **Coyote time:** unos instantes después de salirse del borde el salto
+ *   sigue saliendo; sin esto, saltar en el límite se siente injusto.
+ * - **Buffer de salto:** si pulsó antes de aterrizar, el salto sale en el
+ *   primer fotograma con suelo en vez de perderse.
+ *
+ * @param momento estado del jugador en este paso fijo
+ */
+export function puedeSaltar(momento: MomentoSalto): boolean {
+  const enElBorde =
+    momento.enSuelo || momento.sinSueloDesde <= CONFIG.coyoteTime;
+  const loRecuerda =
+    momento.saltando || momento.saltarDesde <= CONFIG.bufferSalto;
+  return enElBorde && loRecuerda;
+}
+
+/**
+ * Relojes del salto para el SIGUIENTE paso. PURA.
+ *
+ * Un salto «gasta» el coyote time: `sinSueloDesde` sale a Infinity, así
+ * que volver a pulsar Espacio 0,05 s después de saltar no regala un
+ * segundo salto en el aire. Al pisar suelo vuelve a 0.
+ *
+ * @param momento estado de este paso (con el suelo ya conocido)
+ * @param saltoPermitido si en este paso se ha saltado de verdad
+ * @param dt siempre 1/60
+ */
+export function siguientesRelojes(
+  momento: MomentoSalto,
+  saltoPermitido: boolean,
+  dt: number,
+): Pick<MomentoSalto, 'sinSueloDesde' | 'saltarDesde'> {
+  let sinSueloDesde: number;
+  if (saltoPermitido) sinSueloDesde = Number.POSITIVE_INFINITY;
+  else if (momento.enSuelo) sinSueloDesde = 0;
+  else sinSueloDesde = momento.sinSueloDesde + dt;
+
+  const saltarDesde = momento.saltando ? 0 : momento.saltarDesde + dt;
+  return { sinSueloDesde, saltarDesde };
 }
 
 /**
@@ -154,8 +219,31 @@ export interface ControladorJugador {
    * @param intención intención del jugador
    * @param giroCamara radianes de la cámara (0 si no la hay)
    * @param dt siempre 1/60
+   * @param aceleracion m/s² de este paso: la normal de `CONFIG` o la de
+   *   una superficie resbaladiza (S04)
    */
-  aplicar: (intencion: Entrada, giroCamara: number, dt: number) => void;
+  aplicar: (
+    intencion: Entrada,
+    giroCamara: number,
+    dt: number,
+    aceleracion?: number,
+  ) => void;
+  /**
+   * Arrastra al jugador en `direccion` a `fuerza` m/s (S04): es lo que le
+   * pasa a quien lo pilla un animal que cruza. No mata, solo lo saca del
+   * paso; se llama mientras haya roce con el obstáculo.
+   *
+   * @param direccion vector unitario en el plano XZ
+   * @param fuerza velocidad en m/s que se le impone
+   */
+  empujar: (direccion: Punto3, fuerza: number) => void;
+  /**
+   * Pone los pies en `posicion` y corta la velocidad (S04): es la
+   * reaparición tras caer o morir. La cámara la recoloca quien la manda.
+   *
+   * @param posicion pies del jugador
+   */
+  reubicar: (posicion: Punto3) => void;
 }
 
 /**
@@ -207,6 +295,11 @@ export function crearControladorJugador(
   let velocidad: Punto3 = { x: 0, y: 0, z: 0 };
   let enSuelo = true;
   let giro = 0;
+  // Relojes del salto (S04): cuánto hace que no pisa suelo y cuánto hace
+  // que pulsó Espacio. Se guardan aquí porque solo el controlador sabe
+  // cuándo se pierde el suelo.
+  let sinSueloDesde = 0;
+  let saltarDesde = CONFIG.bufferSalto + 1;
 
   return {
     estado: (): EstadoJugador => {
@@ -221,13 +314,26 @@ export function crearControladorJugador(
       };
     },
 
-    aplicar: (intencion: Entrada, giroCamara: number, dt: number): void => {
+    aplicar: (
+      intencion: Entrada,
+      giroCamara: number,
+      dt: number,
+      aceleracion: number = CONFIG.aceleracionJugador,
+    ): void => {
+      const saltoPermitido = puedeSaltar({
+        enSuelo,
+        saltando: intencion.saltar,
+        sinSueloDesde,
+        saltarDesde,
+      });
       velocidad = siguienteVelocidad(
         velocidad,
         intencion,
         giroCamara,
         enSuelo,
         dt,
+        saltoPermitido,
+        aceleracion,
       );
       giro = siguienteGiro(giro, velocidad, dt);
 
@@ -254,6 +360,43 @@ export function crearControladorJugador(
       // Caída sobre el suelo: se corta la velocidad vertical para que la
       // gravedad no la siga acumulando debajo del suelo.
       if (enSuelo && velocidad.y < 0) velocidad.y = 0;
+
+      // Relojes del salto (S04) con el suelo ya conocido de ESTE paso.
+      const relojes = siguientesRelojes(
+        { enSuelo, saltando: intencion.saltar, sinSueloDesde, saltarDesde },
+        saltoPermitido,
+        dt,
+      );
+      sinSueloDesde = relojes.sinSueloDesde;
+      saltarDesde = relojes.saltarDesde;
+    },
+
+    empujar: (direccion: Punto3, fuerza: number): void => {
+      // Solo el plano XZ: la velocidad vertical es asunto de la gravedad;
+      // tocarla haría que el jugador "volara" al ser golpeado.
+      velocidad = {
+        x: direccion.x * fuerza,
+        y: velocidad.y,
+        z: direccion.z * fuerza,
+      };
+    },
+
+    reubicar: (posicion: Punto3): void => {
+      // La posición del cuerpo es el CENTRO de la cápsula: los pies van
+      // `mitadCuerpo` por debajo (igual que al crearlo).
+      const destino = {
+        x: posicion.x,
+        y: posicion.y + mitadCuerpo,
+        z: posicion.z,
+      };
+      cuerpo.setTranslation(destino, true);
+      // El destino kinemático seguía apuntando al sitio viejo: sin
+      // cambiarlo, `mundo.avanzar` devolvería al jugador de golpe.
+      cuerpo.setNextKinematicTranslation(destino);
+      velocidad = { x: 0, y: 0, z: 0 };
+      enSuelo = true;
+      sinSueloDesde = 0;
+      saltarDesde = CONFIG.bufferSalto + 1;
     },
   };
 }

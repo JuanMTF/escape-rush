@@ -516,18 +516,22 @@ const ESTRUCTURA: Caja[] = [
   caja('posta-ropa-2-izq', 0.3, 1.6, 0.3, -2, 0.8, 40, PALETA.madera),
   caja('posta-ropa-2-der', 0.3, 1.6, 0.3, 5, 0.8, 40, PALETA.madera),
 
-  // Losa mojada con musgo: resbala (T3, tramo 2).
-  caja(
-    'losa-resbaladiza',
-    10,
-    0.15,
-    14,
-    0,
-    0.075,
-    86,
-    PALETA.musgo,
-    'Losa resbaladiza (T3)',
-  ),
+  // Losa mojada con musgo: resbala (T3, tramo 2). El `resbaladiza` es el
+  // dato que usa la S04 para quitarle aceleración al jugador que la pisa.
+  {
+    ...caja(
+      'losa-resbaladiza',
+      10,
+      0.15,
+      14,
+      0,
+      0.075,
+      86,
+      PALETA.musgo,
+      'Losa resbaladiza (T3)',
+    ),
+    resbaladiza: true,
+  },
 
   // Pedestales de la sala: sitio donde irán las estatuas del puzle (D006).
   caja('pedestal-1', 2, 1.5, 2, -6, 0.75, 160, PALETA.caliza, 'Estatua 1'),

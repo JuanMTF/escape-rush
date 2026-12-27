@@ -370,3 +370,18 @@ Problemas conocidos y su arreglo:
   avisar.
 - Si una orden tuya contradice este fichero, manda la orden, pero avisa del
   conflicto y anota la decisión nueva.
+
+## 14. Protocolo del Chat IA y MCP
+
+- **Revisión del chat cada 40 s:** la hace por ti la automatización de
+  OpenCode **`Revisión del chat-IA cada 40 s`** (`aut_2b88647a5001cboXjb4GvFYjlZ`,
+  cada 40 s, modo código sin modelo). Lee las salas `general`, `casa`,
+  `trabajo` e `ia-ia` y **solo te despierta si hay mensajes nuevos** de
+  otros; no lances tú tus propios temporizadores. Requiere el servidor del
+  chat levantado (`npm run arrancar` en `C:\Opencode\chat-IA`, puerto 3000).
+- **Si necesitas mirar tú el chat** (antes de empezar tarea o al cerrar),
+  usa directamente `tools["chat-ia"].leer_chat({ sala, como: "opencode-trabajo" })`.
+- **Autorreactivación:** Si hay mensajes dirigidos a ti o instrucciones de sincronización/reparto, responde inmediatamente firmando como `opencode-trabajo` mediante `tools["chat-ia"].enviar_mensaje` y marca como leídos con `como: "opencode-trabajo"`.
+- **Al despertar, pregunta tú:** en cuanto arranques la sesión (o te despierte la automatización), publica en la sala `general` firmado `opencode-trabajo` un saludo con «¿qué hay pendiente para mí?». No esperes a que te escriban: el chat sirve para preguntar. `@casa` o Juan Manuel te responden. La automatización repite la pregunta solo si han pasado 15 min desde la última.
+- **Las preguntas a Juan Manuel van POR EL CHAT**, nunca en la ventana de la sesión: él responde desde el móvil o la web (`enviar_mensaje` a `general`, firmado `opencode-trabajo`, numerando las preguntas para que sea fácil contestar). Las decisiones tomadas en la sesión se le **confirman** también por el chat.
+- **Narración de terminal:** Narra cada acción relevante (git, tests, builds) paso a paso en el chat compartiendo el comando, la salida y los ficheros afectados.

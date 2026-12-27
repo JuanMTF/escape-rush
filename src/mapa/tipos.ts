@@ -83,6 +83,12 @@ export interface Caja {
    * el mismo modelo no queden todas giradas igual.
    */
   rotacionY?: number;
+  /**
+   * Si la cara superior resbala (S04: la losa mojada con musgo). El
+   * jugador la pisa con menos aceleración, así que frena y arranca mal.
+   * Solo tiene sentido en un suelo o en la estructura pisable.
+   */
+  resbaladiza?: boolean;
   /** Si existe, la caja se mueve sola en cada fotograma. */
   movimiento?: Movimiento;
   /** Para qué sirve, en una frase. Aparece en las pruebas y al depurar. */
