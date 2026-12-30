@@ -55,8 +55,14 @@ export async function crearMundo(nivel: Nivel): Promise<MundoJuego> {
           w: Math.cos(medioGiro),
         }),
     );
+    // Cilindro (losa y tazón de la fuente, #166): Rapier pide la MITAD
+    // de la altura y el radio (= mitad del ancho; la validación exige
+    // tamaño.x == tamaño.z). La colisión redonda así no se sale del
+    // dibujo redondo por las esquinas.
     mundo.createCollider(
-      RAPIER.ColliderDesc.cuboid(mitad.x, mitad.y, mitad.z),
+      colision.cilindro
+        ? RAPIER.ColliderDesc.cylinder(mitad.y, mitad.x)
+        : RAPIER.ColliderDesc.cuboid(mitad.x, mitad.y, mitad.z),
       cuerpo,
     );
   }

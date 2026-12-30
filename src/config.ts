@@ -68,6 +68,17 @@ export const CONFIG = {
   velocidadSeguimientoCamara: 1.5,
   /** Paso mínimo que la cápsula salta sola (bordes de 20 cm), en metros. */
   saltoAutomatico: 0.3,
+  /**
+   * Huella (fondo del escalón) mínima para que el autostep lo suba sin
+   * saltar, en metros. Historia: estaba en 0,3 (= `saltoAutomatico`) y
+   * la fuente quedaba infranqueable andando (sus huellas medían
+   * 0,10-0,29, #157). Con esas huellas el barrido medido dio 0,07 como
+   * único valor que subía los 6 escalones. El 2026-12-30 se ensancharon
+   * las huellas a 0,35 (#165) y el parámetro sube a 0,15, el valor del
+   * plan original (#163): con más margen de huella, la cápsula necesita
+   * menos empuje para subir.
+   */
+  huellaMinimaAutostep: 0.15,
   /** Ángulo máximo que la cápsula puede subir sin resbalar, en grados. */
   pendienteMaxima: 50,
   /** Ángulo a partir del cual la cápsula RESBALA en vez de aguantar. */

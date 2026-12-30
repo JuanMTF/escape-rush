@@ -7,21 +7,32 @@
 
 ## Estado actual
 
-- **Fecha:** 2026-12-27 (sábado) · **tarde/noche**
+- **Fecha:** 2026-12-30 (miércoles) · **madrugada**
 - **Sesión:** **S04 · Obstáculos que se mueven + caídas y muerte/vidas**
-  → **✅ en verde** (hecha hoy; decisiones tomadas por el usuario por el
-  chat → **D035/ADR-0025**). Falta solo la **jugada manual** de Juan en
-  el navegador (caer, morir bajo roca, empuje, losa, coyote/buffer).
+  → **✅ en verde** (hecha el 27-12; decisiones tomadas por el usuario
+  por el chat → **D035/ADR-0025**). Falta solo la **jugada manual** de
+  Juan en el navegador (caer, morir bajo roca, empuje, losa,
+  coyote/buffer).
+- **También hoy (30-12):** **bug #157 corregido** («el personaje vuela
+  al subir la fuente»: el salto se re-disparaba cada fotograma →
+  `MomentoSalto` + gravedad al subir rozando) y **ensanche/redondeo
+  #165/#166**: huellas **0,35** (`ANCHOS` 8,1→4,6, GLB regenerado),
+  losa/tazón/columna pasan a **cilindro** y toda la colisión va **4 cm
+  por dentro del dibujo** (nunca se pisa aire invisible);
+  `huellaMinimaAutostep` sube a **0,15** — resumen del cierre abajo.
 - **También hoy:** ajuste de las piedras que caen (**enmienda D027**,
-  sortean Z ±2,5 m) y **fuente maya** (P2) modelada por guion y colocada
-  sobre la losa resbaladiza — ver resumen de S04 abajo.
+  sortean Z ±2,5 m), **fuente maya** (P2) modelada por guion y colocada
+  sobre la losa resbaladiza, y **fuente trepable** a petición de Juan
+  (#152 → **D036/ADR-0026**: dibujo y colisión separados; 6 escalones
+  de 0,275 m que se suben solos) — ver resumen de S04 abajo.
 - **Siguiente sesión:** **S05 · Reglas + pruebas Vitest** — o antes, si
   llegan: integrar `puestos.glb` + `npc-1..4.glb` en `src/mapa/nivel-1.ts`
   (esperando las coordenadas de @casa).
-- **Checks de hoy (27-12), todos en verde:** `typecheck` ✅ · `lint` ✅ ·
-  `format:check` ✅ · `pruebas` ✅ (**195**, +40 nuevas) · `build` ✅ ·
-  `captura` ✅ **mirada** (HUD «Vidas: 3» + `captura-fuente.png` con la
-  fuente en su sitio, sin errores en consola).
+- **Checks de hoy (27-12, 29-12 y 30-12), todos en verde:** `typecheck` ✅ ·
+  `lint` ✅ · `format:check` ✅ · `pruebas` ✅ (**206**, +51 nuevas) ·
+  `build` ✅ · `captura` ✅ **mirada** (HUD «Vidas: 3» +
+  `captura-fuente.png` con la fuente ensanchada y redondeada, sin
+  errores en consola).
 - **Paso C de Tavi (25-12 noche), hecho por el agente con el visto
   bueno del usuario** (respondió "opción 1" + 4 puntos más), guion nuevo
   `herramientas/personaje_pulido.py` (idempotente) y rig re-ejecutado
@@ -425,21 +436,70 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
   consola).
 - **Fuente maya (P2 del reparto D034, petición de Juan #140/#142):**
   modelada con Blender 4.5 **por guion** (`herramientas/fuente-maya.py`,
-  sin addon): base escalonada de 3 plataformas con greca, tazón circular
-  con agua turquesa (cenote) y columna con manantial →
-  `public/modelos/fuente.glb` (100 KB), dada de alta en el catálogo
-  (`modelos.ts`) y colocada **sobre la losa resbaladiza** en
-  `nivel-1.ts` (6,2 m de base, apoyada en y = 0,15). Renders de revisión
-  (`fuente-render.py`, Cycles): `capturas/fuente-01/02/03` **mirados**.
-  Arreglos que salieron de mirar: **z-fighting** en las greca
-  (caras coplánas → manchas negras) y **EEVEE en blanco sin GPU** →
-  renders con Cycles + `view_transform: Standard`.
-  Nueva vista de captura `npm run captura -- fuente`
-  (`herramientas/captura.mjs`; antes solo existía la de `mercado`).
-  **Checks:** `typecheck` ✅ · `lint` ✅ · `format:check` ✅ ·
-  `pruebas` ✅ (**195**) · `build` ✅ · `captura` ✅ **mirada**
-  (`captura-fuente.png`: fuente en su sitio, sin errores en consola).
+  sin addon): pirámide escalonada + tazón circular con agua turquesa
+  (cenote) + columna con manantial → `public/modelos/fuente.glb`
+  (100 KB), dada de alta en el catálogo (`modelos.ts`) y colocada
+  **sobre la losa resbaladiza** en `nivel-1.ts` (6,2 m de base, apoyada
+  en y = 0,15). Renders de revisión (`fuente-render.py`, Cycles):
+  `capturas/fuente-01/02/03` **mirados**. Arreglos que salieron de
+  mirar: **z-fighting** en las grecas (caras coplánas → manchas
+  negras) y **EEVEE en blanco sin GPU** → renders con Cycles +
+  `view_transform: Standard`. Nueva vista de captura
+  `npm run captura -- fuente` (`herramientas/captura.mjs`; antes solo
+  existía la de `mercado`).
   **Pregunta abierta en el chat (#146):** si el agua de la fuente debe
   añadir charco resbaladizo propio (propuesta: no, la losa ya resbala
   entera).
+- **Fuente trepable (29-12, petición de Juan #148/#152 → D036):** ya
+  no es «una caja». La pieza visible pasó a **`soloDibujo`** y su
+  colisión son **11 cajas `soloColision`** invisibles que copian el
+  GLB (flags nuevos en `tipos.ts`; `colisiones.ts` filtra y
+  `cargador.ts` salta; `validarNivel` rechaza los dos a la vez). El
+  modelo se regeneró con **6 escalones de 0,275 m** (huella 0,29 m ≤
+  `saltoAutomatico` 0,3 → la cápsula los sube sola con autostep y al
+  bordearlos **te caes**) y el tazón se corta a la altura del agua:
+  **se entra y se sale nadando a pie**. Tests nuevos (escalones ≤
+  autostep, flags, validación): **200 pruebas**. **Checks:**
+  `typecheck` ✅ · `lint` ✅ · `format:check` ✅ · `pruebas` ✅
+  (**200**, +5) · `build` ✅ · `captura` ✅ **mirada**
+  (`captura-fuente.png`: pirámide sobre la losa verde, sin errores en
+  consola). **Pendiente:** que Juan la suba a mano en el navegador
+  (los números están probados; el tacto no).
 - **Próxima sesión:** S05 — reglas + pruebas Vitest.
+- **Cierre 30-12: corrección #157 + ensanche #165/#166 → en verde:**
+  1. **#157 «el personaje vuela al subir la fuente» corregido:** el
+     salto se re-disparaba cada fotograma al rozar los escalones
+     («coheté»: `vy` clavada en 5,6). Arreglo: `MomentoSalto`
+     (`enSalto`/`subiendo`), `puedeSaltar` apagado mientras hay salto,
+     `RelojesSalto.enSalto` y gravedad al subir rozando. Con las
+     huellas viejas, barrido empírico → `huellaMinimaAutostep` **0,07**
+     (0,08-0,15 se atasca en el escalón 6; ≤0,05 rompe en el 1).
+     Tests nuevos `pruebas/fuente.test.ts` (4, con Rapier + nivel real).
+  2. **#165 (visto bueno de Juan): escalones ensanchados** → `ANCHOS`
+     **8,1 · 7,4 · 6,7 · 6,0 · 5,3 · 4,6** (huella **0,35**), losa
+     Ø **3,9** → `fuente.glb` regenerado con Blender CLI; envoltura a
+     8,1 m (cabe con 0,95 m de margen sobre la losa de 10). Con más
+     huella, `huellaMinimaAutostep` sube de 0,07 a **0,15** (medido:
+     andando llega al agua, **2,344 ≥ 2,32**).
+  3. **#166 («cajas más pequeñas» + pies):** `Caja` gana la forma
+     **`cilindro`** (losa, tazón y columna: el dibujo es redondo, la
+     caja cuadrada se le salía hasta 0,52 m por las esquinas →
+     `ColliderDesc.cylinder` en `mundo.ts`, regla `x == z` en
+     `validarNivel`) y **`MARGEN_CAJA` = 0,04**: toda la colisión de
+     la fuente va 4 cm por dentro del dibujo — imposible pisar aire
+     invisible. **Pies revisados:** cápsula = 1,7 exactos
+     (`mitadCilindro` + 2 casquetes) y el GLB del personaje tiene las
+     botas en el origen del grupo = base de la cápsula ✓.
+  - **Checks:** `typecheck` ✅ · `lint` ✅ · `format:check` ✅ ·
+    `pruebas` ✅ (**206/206**) · `build` ✅ · `captura` ✅ **mirada**
+    (`captura-fuente.png`: 6 escalones anchos, losa y tazón redondos
+    con el agua turquesa, sin errores de consola).
+  - **Fallo conocido (Juan, #169):** Tavi sigue flotando un poco al
+    subir la fuente — **se deja así** por ahora (prioridad: acabar la
+    S05). No retocar la fuente sin una petición nueva de Juan.
+  - **Pendiente:** el **«sí»** de Juan al commit (D036: fuente
+    trepable + #157 + ensanche) y su **push** (`3e1b082`, `e9c19fa`);
+    integrar puestos + NPCs (#159) en S05 — **bloqueados**: los GLB
+    `puestos.glb` y `npc-1..4.glb` no llegaron a esta máquina (falta
+    que @casa los suba y Juan haga push; pregunta de orientación
+    #164 sin responder, recomendación: frentes al centro).

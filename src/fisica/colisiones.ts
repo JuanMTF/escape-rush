@@ -17,6 +17,11 @@ export interface ColisionEstatica {
   tamaño: Punto3;
   /** Giro alrededor de Y, en radianes (0 si la caja no está girada). */
   rotacionY: number;
+  /**
+   * Si la forma es un cilindro (radio = `tamaño.x / 2 = tamaño.z / 2`)
+   * en vez de caja: la colisión redonda de la fuente (#166).
+   */
+  cilindro: boolean;
   /** Identificador de la pieza: al depurar un atasco se sabe qué muro es. */
   id: string;
 }
@@ -24,10 +29,15 @@ export interface ColisionEstatica {
 /**
  * Colisiones de todo lo que no se mueve: suelo, muros, decoración.
  *
+ * Las piezas `soloDibujo` (imagen sin colisión propia) se saltan: su
+ * colisión la dan otras cajas `soloColision` (ver fuente en `nivel-1.ts`).
+ *
  * @param nivel datos del nivel
  */
 export function colisionesEstaticas(nivel: Nivel): ColisionEstatica[] {
-  return [...nivel.suelos, ...nivel.estructura].map(colisionDe);
+  return [...nivel.suelos, ...nivel.estructura]
+    .filter((caja) => caja.soloDibujo !== true)
+    .map(colisionDe);
 }
 
 /**
@@ -41,6 +51,7 @@ export function colisionDe(caja: Caja): ColisionEstatica {
     posicion: { ...caja.posicion },
     tamaño: { ...caja.tamaño },
     rotacionY: caja.rotacionY ?? 0,
+    cilindro: caja.cilindro === true,
     id: caja.id,
   };
 }

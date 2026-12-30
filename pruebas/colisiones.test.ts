@@ -21,12 +21,18 @@ describe('colisión de una caja', () => {
       posicion: { x: 1, y: 2, z: 3 },
       tamaño: { x: 4, y: 2, z: 1 },
       rotacionY: 0,
+      cilindro: false,
       id: 'muro-prueba',
     });
   });
 
   it('respeta el giro de la caja', () => {
     expect(colisionDe({ ...caja, rotacionY: 1.5 }).rotacionY).toBe(1.5);
+  });
+
+  it('una caja `cilindro` queda marcada como tal (#166)', () => {
+    expect(colisionDe({ ...caja, cilindro: true }).cilindro).toBe(true);
+    expect(colisionDe(caja).cilindro).toBe(false);
   });
 
   it('es una copia: cambiar la caja no cambia la colisión', () => {
@@ -40,10 +46,31 @@ describe('colisión de una caja', () => {
 describe('colisiones del nivel 1', () => {
   const colisiones = colisionesEstaticas(NIVEL_1);
 
-  it('cubre el suelo y la estructura, y nada más', () => {
-    expect(colisiones).toHaveLength(
-      NIVEL_1.suelos.length + NIVEL_1.estructura.length,
-    );
+  it('cubre el suelo y la estructura, menos lo que es soloDibujo', () => {
+    const chocables = NIVEL_1.estructura.filter((c) => c.soloDibujo !== true);
+    expect(colisiones).toHaveLength(NIVEL_1.suelos.length + chocables.length);
+  });
+
+  it('la fuente: el GLB no choca, sus cajas invisibles sí', () => {
+    const ids = new Set(colisiones.map((c) => c.id));
+    // La pieza grande (8,1 × 3,79) es solo imagen: si además chocara,
+    // el jugador tropezaría con la caja y no podría trepar la fuente
+    // (petición de Juan, 2026-12-29: "que se pueda subir").
+    expect(ids.has('fuente-maya')).toBe(false);
+    expect(ids.has('fuente-escalón-1')).toBe(true);
+    expect(ids.has('fuente-tazon')).toBe(true);
+    expect(NIVEL_1.estructura.some((c) => c.soloColision === true)).toBe(true);
+  });
+
+  it('la losa y el tazón chocan como cilindro, no como caja (#166)', () => {
+    // El dibujo es redondo: una caja cuadrada se le salía por las
+    // esquinas y el jugador se apoyaba en aire invisible.
+    const porId = new Map(colisiones.map((c) => [c.id, c]));
+    expect(porId.get('fuente-losa')?.cilindro).toBe(true);
+    expect(porId.get('fuente-tazon')?.cilindro).toBe(true);
+    expect(porId.get('fuente-escalón-1')?.cilindro).toBe(false);
+    expect(porId.get('fuente-columna')?.cilindro).toBe(true);
+    expect(porId.get('fuente-manantial-base')?.cilindro).toBe(false);
   });
 
   it('no incluye los obstáculos, que se mueven solos', () => {

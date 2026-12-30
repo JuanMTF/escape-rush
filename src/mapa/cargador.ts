@@ -305,6 +305,9 @@ export function construirNivel(
 
   const añadir = (cajas: Caja[]): void => {
     for (const datos of cajas) {
+      // Pieza que solo choca (caja invisible de la fuente): no hay nada
+      // que dibujar, pero su colisión sí la crea `colisiones.ts`.
+      if (datos.soloColision === true) continue;
       const malla = crearMalla(datos, modelos);
       grupo.add(malla);
       if (datos.movimiento !== undefined) {

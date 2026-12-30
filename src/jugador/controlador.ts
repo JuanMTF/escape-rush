@@ -113,11 +113,15 @@ export function siguienteVelocidad(
   if (saltoPermitido) {
     // Salta también desde el aire (coyote time): por eso el orden cambia.
     vertical = CONFIG.velocidadSalto;
-  } else if (enSuelo) {
+  } else if (enSuelo && vertical <= 0) {
     // En el suelo la caída se corta: si no, la gravedad acumulada haría
     // que el jugador se hundiera o que el salto saliese siempre igual.
-    if (vertical < 0) vertical = 0;
+    vertical = 0;
   } else {
+    // En el aire —y también subiendo AUNQUE la cápsula roce una arista
+    // del suelo— la gravedad frena la subida (#157): sin esta rama, un
+    // roce con `enSuelo` mantendría la velocidad de salto intacta y el
+    // personaje subiría en plano horizontal.
     vertical += CONFIG.gravedad * dt;
   }
 
@@ -138,6 +142,15 @@ export interface MomentoSalto {
   sinSueloDesde: number;
   /** Segundos desde que pulsó saltar por última vez. */
   saltarDesde: number;
+  /**
+   * Hay un salto en marcha: hasta apoyar de verdad no sale otro (#157).
+   * Sin esto, la cápsula que roza una arista al subir reporta `enSuelo`
+   * y con Espacio mantenido el salto se re-disparaba cada fotograma
+   * (el «coheté» que hacía volar al personaje en la fuente).
+   */
+  enSalto?: boolean;
+  /** La velocidad vertical apunta hacia arriba (todavía subiendo). */
+  subiendo?: boolean;
 }
 
 /**
@@ -149,14 +162,25 @@ export interface MomentoSalto {
  * - **Buffer de salto:** si pulsó antes de aterrizar, el salto sale en el
  *   primer fotograma con suelo en vez de perderse.
  *
+ * Y un bloqueo: un salto en marcha no se repite hasta apoyar (#157).
+ *
  * @param momento estado del jugador en este paso fijo
  */
 export function puedeSaltar(momento: MomentoSalto): boolean {
+  if (momento.enSalto === true) return false;
   const enElBorde =
     momento.enSuelo || momento.sinSueloDesde <= CONFIG.coyoteTime;
   const loRecuerda =
     momento.saltando || momento.saltarDesde <= CONFIG.bufferSalto;
   return enElBorde && loRecuerda;
+}
+
+/** Lo que los relojes del salto llevan al paso siguiente. */
+export interface RelojesSalto {
+  sinSueloDesde: number;
+  saltarDesde: number;
+  /** Si hay un salto en marcha para el paso siguiente. */
+  enSalto: boolean;
 }
 
 /**
@@ -166,6 +190,9 @@ export function puedeSaltar(momento: MomentoSalto): boolean {
  * que volver a pulsar Espacio 0,05 s después de saltar no regala un
  * segundo salto en el aire. Al pisar suelo vuelve a 0.
  *
+ * Además lleva `enSalto`: el salto dura hasta apoyar de verdad (suelo
+ * sin subir). Rozar una arista al subir NO lo termina (#157).
+ *
  * @param momento estado de este paso (con el suelo ya conocido)
  * @param saltoPermitido si en este paso se ha saltado de verdad
  * @param dt siempre 1/60
@@ -174,14 +201,21 @@ export function siguientesRelojes(
   momento: MomentoSalto,
   saltoPermitido: boolean,
   dt: number,
-): Pick<MomentoSalto, 'sinSueloDesde' | 'saltarDesde'> {
+): RelojesSalto {
   let sinSueloDesde: number;
   if (saltoPermitido) sinSueloDesde = Number.POSITIVE_INFINITY;
   else if (momento.enSuelo) sinSueloDesde = 0;
   else sinSueloDesde = momento.sinSueloDesde + dt;
 
   const saltarDesde = momento.saltando ? 0 : momento.saltarDesde + dt;
-  return { sinSueloDesde, saltarDesde };
+
+  // El salto empieza al lanzarlo y termina al apoyar: contacto con el
+  // suelo Y sin velocidad de subida. Mientras sube rozando, sigue en
+  // salto y `puedeSaltar` sigue bloqueado.
+  const apoyado = momento.enSuelo && momento.subiendo !== true;
+  const enSalto = saltoPermitido || (momento.enSalto === true && !apoyado);
+
+  return { sinSueloDesde, saltarDesde, enSalto };
 }
 
 /**
@@ -279,10 +313,13 @@ export function crearControladorJugador(
     CONFIG.separacionColision,
   );
   // Con autostep la cápsula sube bordes de `saltoAutomatico` sin saltar:
-  // si no, cualquier canto del blockout deja al jugador atascado.
+  // si no, cualquier canto del blockout deja al jugador atascado. La
+  // huella mínima es la de `huellaMinimaAutostep`: con 0,3 la fuente
+  // (huellas de 0,10-0,29) era infranqueable andando (#157). Tras el
+  // ensanche #165 las huellas miden 0,35 y el parámetro subió a 0,15.
   controlador.enableAutostep(
     CONFIG.saltoAutomatico,
-    CONFIG.saltoAutomatico,
+    CONFIG.huellaMinimaAutostep,
     true,
   );
   controlador.setMaxSlopeClimbAngle(gradosARadianes(CONFIG.pendienteMaxima));
@@ -300,6 +337,9 @@ export function crearControladorJugador(
   // cuándo se pierde el suelo.
   let sinSueloDesde = 0;
   let saltarDesde = CONFIG.bufferSalto + 1;
+  // Un salto en marcha no se repite hasta apoyar (#157): véase
+  // `puedeSaltar` y `siguientesRelojes`.
+  let enSalto = false;
 
   return {
     estado: (): EstadoJugador => {
@@ -320,12 +360,15 @@ export function crearControladorJugador(
       dt: number,
       aceleracion: number = CONFIG.aceleracionJugador,
     ): void => {
-      const saltoPermitido = puedeSaltar({
+      const momento: MomentoSalto = {
         enSuelo,
         saltando: intencion.saltar,
         sinSueloDesde,
         saltarDesde,
-      });
+        enSalto,
+        subiendo: velocidad.y > 0,
+      };
+      const saltoPermitido = puedeSaltar(momento);
       velocidad = siguienteVelocidad(
         velocidad,
         intencion,
@@ -361,14 +404,20 @@ export function crearControladorJugador(
       // gravedad no la siga acumulando debajo del suelo.
       if (enSuelo && velocidad.y < 0) velocidad.y = 0;
 
-      // Relojes del salto (S04) con el suelo ya conocido de ESTE paso.
+      // Relojes del salto (S04) con el suelo ya conocido de ESTE paso y
+      // la velocidad ya recortada al apoyar.
       const relojes = siguientesRelojes(
-        { enSuelo, saltando: intencion.saltar, sinSueloDesde, saltarDesde },
+        {
+          ...momento,
+          enSuelo,
+          subiendo: velocidad.y > 0,
+        },
         saltoPermitido,
         dt,
       );
       sinSueloDesde = relojes.sinSueloDesde;
       saltarDesde = relojes.saltarDesde;
+      enSalto = relojes.enSalto;
     },
 
     empujar: (direccion: Punto3, fuerza: number): void => {
@@ -395,6 +444,7 @@ export function crearControladorJugador(
       cuerpo.setNextKinematicTranslation(destino);
       velocidad = { x: 0, y: 0, z: 0 };
       enSuelo = true;
+      enSalto = false;
       sinSueloDesde = 0;
       saltarDesde = CONFIG.bufferSalto + 1;
     },

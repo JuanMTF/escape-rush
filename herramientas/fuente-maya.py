@@ -3,25 +3,32 @@
 # Uso (CLI, sin interfaz, sin addon):
 #   blender.exe --background --python herramientas/fuente-maya.py
 #
-# Forma (petición de Juan, 2026-12-27: "como la harían los mayas"):
-#   1. Base escalonada tipo pirámide maya: 3 plataformas cuadradas
-#      decrecientes (estilo templo de Chichén Itzá, sin escalera central
-#      para no estorbar al jugador).
+# Forma (petición de Juan, 2026-12-27: "como la harían los mayas" y
+# 2026-12-29: "que se pueda subir y no sea una caja"):
+#   1. Base escalonada tipo pirámide maya: **6 escalones de 0,275 m**
+#      (antes eran 3 plataformas de 0,55: demasiado altas para subirlas —
+#      el autostep del jugador es `CONFIG.saltoAutomatico` = 0,3 m).
+#      Sin grecas: en la primera versión los filetes quedaban coplanos
+#      con las plataformas y salían manchas negras (z-fighting).
 #   2. Círculo superior (losa redonda) = el borde del tazón.
-#   3. Tazón circular con agua turquesa (cenote maya).
+#   3. Tazón circular con agua turquesa (cenote): borde de 0,30 m y
+#      agua a 0,27 m — así el jugador TREPA al agua (paso de 0,27 ≤ 0,3)
+#      sin quedar flotando sobre un suelo invisible ni clavarse en el
+#      borde (solo 3 cm de rebaje).
 #   4. Columna central con tazón pequeño arriba (el manantial) y agua.
 # Todo se exporta como UN GLB a public/modelos/fuente.glb.
+#
+# OJO: la altura total tiene que seguir siendo 3,79 m: es la que usa
+# `nivel-1.ts` (`tamaño.y`) y el cargador escala el modelo hasta ella.
 #
 # Materiales: piedra caliza (beige) y agua turquesa, sin texturas (el
 # estilo del juego es colores planos, ver ADR de blockout).
 
 import bpy
-import math
 import os
 
 # ── Limpieza: escena nueva y vacía ──────────────────────────────────────
 bpy.ops.wm.read_factory_settings(use_empty=True)
-escena = bpy.context.scene
 
 RUTA_SALIDA = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -29,6 +36,17 @@ RUTA_SALIDA = os.path.join(
     "modelos",
     "fuente.glb",
 )
+
+# ── Medidas (en metros; los mismos números los usa `nivel-1.ts`) ───────
+ESCALON_ALTO = 0.275  # 6 × 0,275 = 1,65 m de pirámide
+# Ensanchados el 2026-12-30 (petición de Juan #165: «amplía los
+# escalones y que quede genial»): la diferencia entre escalones es la
+# huella y ahora mide (8,1−7,4)/2 = 0,35 m, holgada para pisarla.
+ANCHOS = [8.1, 7.4, 6.7, 6.0, 5.3, 4.6]
+NIVEL = ESCALON_ALTO * len(ANCHOS)  # 1,65: altura de la pirámide
+ALTO_LOSA = 0.25  # 1,65 → 1,90
+ALTO_TAZON = 0.30  # 1,90 → 2,20 (borde)
+ALTO_AGUA = 0.27  # 1,90 → 2,17 (superficie donde se pisa)
 
 
 def material(nombre: str, rgb: tuple[float, float, float], rugosidad: float):
@@ -49,7 +67,16 @@ agua.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0.0
 piezas = []
 
 
-def caja(nombre: str, ancho: float, fondo: float, alto: float, x: float, y: float, z: float, mat):
+def caja(
+    nombre: str,
+    ancho: float,
+    fondo: float,
+    alto: float,
+    x: float,
+    y: float,
+    z: float,
+    mat,
+):
     """Caja centrada en (x, y) con la BASE en z (más fácil de apilar)."""
     bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z + alto / 2))
     obj = bpy.context.active_object
@@ -61,7 +88,16 @@ def caja(nombre: str, ancho: float, fondo: float, alto: float, x: float, y: floa
     return obj
 
 
-def cilindro(nombre: str, radio: float, alto: float, x: float, y: float, z: float, mat, vertices: int = 48):
+def cilindro(
+    nombre: str,
+    radio: float,
+    alto: float,
+    x: float,
+    y: float,
+    z: float,
+    mat,
+    vertices: int = 48,
+):
     """Cilindro con la BASE en z."""
     bpy.ops.mesh.primitive_cylinder_add(
         vertices=vertices, radius=radio, depth=alto, location=(x, y, z + alto / 2)
@@ -73,64 +109,64 @@ def cilindro(nombre: str, radio: float, alto: float, x: float, y: float, z: floa
     return obj
 
 
-# ── 1. Base escalonada (pirámide maya de 3 plataformas) ────────────────
-# Lados: 6.0 → 4.8 → 3.6 m; alto de plataformas 0.55 m.
-caja("plataforma-1", 6.0, 6.0, 0.55, 0, 0, 0.00, caliza)
-caja("plataforma-2", 4.8, 4.8, 0.55, 0, 0, 0.55, caliza)
-caja("plataforma-3", 3.6, 3.6, 0.55, 0, 0, 1.10, calizaOscura)
+def aro(
+    nombre: str,
+    radioFuerza: float,
+    radioHueco: float,
+    alto: float,
+    z: float,
+    mat,
+):
+    """Cilindro con un hueco cylindrical dentro (un aro, no un pilón).
 
-# Bordes resaltados (greca maya): filete fino en cada escalón. Ojo: el
-# filete sobresale 0,02 m por ARRIBA de la plataforma — si quedara a la
-# misma altura, las dos caras coplánas pelean (z-fighting) y salen
-# manchas negras (lo vimos en el render de 2026-12-27).
-for i, lado in enumerate((6.0, 4.8, 3.6)):
-    base = i * 0.55
-    caja(f"greca-{i}", lado + 0.12, lado + 0.12, 0.12, 0, 0, base + 0.45, calizaOscura)
+    Sin el hueco el agua quedaría enterrada dentro de un cilindro
+    sólido y no se vería (así salió en el primer intento).
+    """
+    pieza = cilindro(nombre, radioFuerza, alto, 0, 0, z, mat, vertices=64)
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=64, radius=radioHueco, depth=alto + 0.2, location=(0, 0, z + alto / 2)
+    )
+    cortador = bpy.context.active_object
+    mod = pieza.modifiers.new("hueco", "BOOLEAN")
+    mod.operation = "DIFFERENCE"
+    mod.object = cortador
+    bpy.context.view_layer.objects.active = pieza
+    bpy.ops.object.modifier_apply(modifier="hueco")
+    bpy.data.objects.remove(cortador, do_unlink=True)
+    return pieza
+
+
+# ── 1. Pirámide escalonada (6 escalones subibles) ──────────────────────
+for i, ancho in enumerate(ANCHOS):
+    caja(
+        f"escalón-{i + 1}",
+        ancho,
+        ancho,
+        ESCALON_ALTO,
+        0,
+        0,
+        i * ESCALON_ALTO,
+        caliza if i % 2 == 0 else calizaOscura,
+    )
 
 # ── 2. Losa redonda superior (borde del tazón) ─────────────────────────
-NIVEL = 1.65  # altura del inicio del círculo (3 × 0.55)
-cilindro("losa-circular", 1.70, 0.25, 0, 0, NIVEL, caliza, vertices=64)
+# Radio 1,95 (Ø 3,9): el tazón (Ø 3,2) deja un anillo de 0,35 m para
+# apoyar los pies, igual que la huella de un escalón.
+cilindro("losa-circular", 1.95, ALTO_LOSA, 0, 0, NIVEL, caliza, vertices=64)
 
-# ── 3. Tazón del cenote (anillo) + agua ────────────────────────────────
-# El borde es un ARO con hueco (cilindro menos otro cilindro): si no,
-# el agua quedaría enterrada dentro de un cilindro sólido y no se vería.
-borde_in = 1.25
-borde_out = 1.60
-ALTURA_TAZON = 0.45
-z_tazon = NIVEL + 0.25
-
-aro = cilindro("tazón-borde", borde_out, ALTURA_TAZON, 0, 0, z_tazon, caliza, vertices=64)
-# Cortador: cilindro que se resta (más alto que el aro para un corte limpio).
-bpy.ops.mesh.primitive_cylinder_add(
-    vertices=64, radius=borde_in, depth=ALTURA_TAZON + 0.2, location=(0, 0, z_tazon + ALTURA_TAZON / 2)
-)
-cortador = bpy.context.active_object
-mod = aro.modifiers.new("hueco", "BOOLEAN")
-mod.operation = "DIFFERENCE"
-mod.object = cortador
-bpy.context.view_layer.objects.active = aro
-bpy.ops.object.modifier_apply(modifier="hueco")
-bpy.data.objects.remove(cortador, do_unlink=True)
-
-# Agua: disco turquesa DENTRO del aro, más bajo que el borde.
-cilindro("tazón-agua", borde_in, ALTURA_TAZON - 0.18, 0, 0, z_tazon, agua, vertices=64)
+# ── 3. Tazón del cenote (aro) + agua pisable ───────────────────────────
+Z_TAZON = NIVEL + ALTO_LOSA  # 1,90: base del tazón
+aro("tazón-borde", 1.60, 1.25, ALTO_TAZON, Z_TAZON, caliza)
+cilindro("tazón-agua", 1.25, ALTO_AGUA, 0, 0, Z_TAZON, agua, vertices=64)
 
 # ── 4. Columna central del manantial ───────────────────────────────────
-cilindro("columna", 0.35, 1.10, 0, 0, NIVEL + 0.25 + ALTURA_TAZON - 0.18, calizaOscura, vertices=32)
-# Mini-plataforma maya sobre la columna (4 lados, como las de abajo).
-caja("manantial-base", 1.0, 1.0, 0.22, 0, 0, NIVEL + 0.25 + ALTURA_TAZON - 0.18 + 1.10, caliza)
-# Pequeño tazón superior con agua (mismo truco del aro con hueco).
-z_mana = NIVEL + 0.25 + ALTURA_TAZON - 0.18 + 1.32
-mana = cilindro("manantial-tazón", 0.55, 0.30, 0, 0, z_mana, caliza, vertices=48)
-bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.42, depth=0.5, location=(0, 0, z_mana + 0.15))
-cortador2 = bpy.context.active_object
-mod2 = mana.modifiers.new("hueco", "BOOLEAN")
-mod2.operation = "DIFFERENCE"
-mod2.object = cortador2
-bpy.context.view_layer.objects.active = mana
-bpy.ops.object.modifier_apply(modifier="hueco")
-bpy.data.objects.remove(cortador2, do_unlink=True)
-cilindro("manantial-agua", 0.42, 0.12, 0, 0, z_mana, agua, vertices=48)
+Z_AGUA = Z_TAZON + ALTO_AGUA  # 2,17: la columna nace del agua
+cilindro("columna", 0.35, 1.10, 0, 0, Z_AGUA, calizaOscura, vertices=32)
+Z_BASE_MANA = Z_AGUA + 1.10  # 3,27
+caja("manantial-base", 1.0, 1.0, 0.22, 0, 0, Z_BASE_MANA, caliza)
+Z_TAZON_MANA = Z_BASE_MANA + 0.22  # 3,49
+aro("manantial-tazón", 0.55, 0.42, 0.30, Z_TAZON_MANA, caliza)
+cilindro("manantial-agua", 0.42, 0.12, 0, 0, Z_TAZON_MANA, agua, vertices=48)
 
 # ── Unir todo en una sola malla y exportar ─────────────────────────────
 bpy.ops.object.select_all(action="DESELECT")
@@ -153,3 +189,4 @@ bpy.ops.export_scene.gltf(
     use_selection=True,
 )
 print(f"GLB exportado: {RUTA_SALIDA}")
+print(f"Altura total: {Z_TAZON_MANA + 0.30:.2f} m (debe ser 3,79)")
