@@ -52,6 +52,26 @@ Blender 5.1.2 está conectado a OpenCode (D031). El agente modela con Python
 - Cristal: **sin transmisión** en EEVEE (produce ruido) → vidrio tintado
   opaco y brillante.
 
+### Reglas aprendidas en el reparto de decoración (P1 puesto + P4 NPCs)
+
+- **Guardar el `.blend` tras cada bloque** (p. ej. en temp): Blender se
+  colgó una vez sin aviso y se perdió el trabajo no guardado; reconstruir
+  costó 3 llamadas. Con guardado automático, el reinicio fue indoloro.
+- `look()` **captura el viewport**, no la cámara de escena: para encuadrar
+  hay que mover `space.region_3d` (view_location / view_distance /
+  view_rotation con `to_track_quat('-Z','Y')`), no el objeto `Camera`.
+- En `execute_blender_code`, el **retorno útil va en `print()`** — la
+  variable `result` salió vacía en esta versión del addon.
+- **Comprobar huecos con coordenadas**, no a ojo: las cabezas de los NPCs
+  flotaban 7 cm sobre el torso y solo se veía al medir los `bound_box`
+  en mundo. Regla: unión solapada (cuello que atraviesa torso y cabeza).
+- Los comandos se ejecutan **uno a uno en el hilo principal** de Blender:
+  si uno se cuelga, todos los siguientes dan timeout (180 s). Ante un
+  `Responding=False`, reiniciar y reconstruir desde el último guardado.
+- Exportar **piezas por colección** con `use_selection=True` +
+  `export_apply=True`, restando el centro solo durante la exportación
+  (mismo criterio que el carro).
+
 ### Bibliotecas gratuitas CC0 (modelos ya hechos)
 
 Se encienden en **Preferencias de Blender → Complementos → Blender MCP →

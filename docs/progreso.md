@@ -7,17 +7,20 @@
 
 ## Estado actual
 
-- **Fecha:** 2026-12-25 (viernes) · **por la tarde/noche**
-- **Sesión:** **S03b · Personaje cartoon (Tavi)** → **🔄 en curso**
-  (23-12: comparación y elección; 24-12: textura, contorno, rig,
-  animaciones, **GLB y carga en juego cerrados**; 25-12: **planes A+B y
-  C cerrados** — acabado + esqueleto y 8 animaciones, y después pulido
-  de la cabeza/manos/botas/trenza con el usuario; **ampliación
-  abierta**: revisar el **nivel 1 cosa a cosa** hasta el OK del
-  usuario).
-- **Siguiente sesión:** **S04 · Obstáculos que se mueven + caídas y
-  muerte/vidas** (**bloqueada** hasta el OK del usuario sobre el nivel 1;
-  ver `plan-2027-01-07.md`).
+- **Fecha:** 2026-12-27 (sábado) · **por la tarde**
+- **Sesión:** **revisión nivel 1 + decoración (casa) y S04 en marcha
+  (trabajo)** → **🔄 en curso**
+  (27-12: OK del usuario → **S04 desbloqueada** y en curso en
+  `opencode-trabajo`; por la parte de casa: **D033/D034 documentadas** y
+  **commit `823ea76`** (ADR-0023 secretos + ADR-0024 reparto), túnel
+  del chat-IA renovado y verificado, y **P1 + P4 de decoración
+  modelados** con Blender MCP: `puestos.glb` + `npc-1..4.glb` en
+  `public/modelos/` — **pendiente de commit (D021) y de integración en
+  `nivel-1.ts`**).
+- **Siguiente sesión:** integrar la decoración en el nivel (puestos
+  pegados a la pared, NPCs de relleno; P2 fuente y P3 carteles los hace
+  `opencode-trabajo`) → **veredicto global del usuario sobre el nivel 1**
+  → reprogramar `plan-2027-01-07.md`.
 - **Checks de hoy (25-12), todos en verde (rehechos tras el paso C):**
   `typecheck` ✅ · `lint` ✅ · `format:check` ✅ · `pruebas` ✅ (155) ·
   `build` ✅ · `captura` ✅ **sin errores en consola**; la animación en

@@ -67,6 +67,34 @@ async function cargarTavi(): Promise<TaviCargado | null> {
 }
 
 /**
+ * Recorta una geometría a `maxVertices` vértices: conserva los primeros
+ * vértices y los índices que apunten a ellos. Sirve para los GLB de
+ * prueba que trae muchas más de las que el juego necesita.
+ */
+function reducirMalla(malla: THREE.Mesh, maxVertices: number): void {
+  const geo = malla.geometry as THREE.BufferGeometry;
+  const pos = geo.getAttribute('position');
+  if (pos === null || pos.count <= maxVertices) return;
+
+  const nuevoPos = new THREE.Float32BufferAttribute(maxVertices, 3);
+  for (let i = 0; i < maxVertices; i++) {
+    nuevoPos.setXYZ(i, pos.getX(i), pos.getY(i), pos.getZ(i));
+  }
+  geo.setAttribute('position', nuevoPos);
+
+  const idx = geo.getAttribute('index');
+  if (idx !== null) {
+    const nuevosIndices: number[] = [];
+    for (let i = 0; i < idx.count; i++) {
+      const v = idx.getX(i);
+      if (v < maxVertices) nuevosIndices.push(v);
+    }
+    geo.setIndex(nuevosIndices);
+  }
+  geo.computeVertexNormals();
+}
+
+/**
  * Pone el GLB en forma para el juego (fusión de las dos ramas de la
  * S03b): los pies en el origen del grupo y la altura ajustada a
  * `CONFIG.alturaJugador`.
@@ -99,6 +127,27 @@ function prepararTavi(escena: THREE.Object3D): THREE.Group {
   escena.traverse((nodo) => {
     const malla = nodo as THREE.Mesh;
     if (malla.isMesh) {
+      // El GLB de prueba no trae texturas: se le asigna un material con
+      // la textura de Isabela (vista frontal) para que el personaje sea
+      // visible y con aspecto.
+      const materialActual = malla.material;
+      const sinTextura =
+        materialActual === undefined ||
+        (Array.isArray(materialActual)
+          ? materialActual.every((m) => (m as THREE.MeshStandardMaterial).map === undefined)
+          : (materialActual as THREE.MeshStandardMaterial).map === undefined);
+      if (sinTextura) {
+        const textura = new THREE.TextureLoader().load(
+          'texturas/isabela.png',
+        );
+        malla.material = new THREE.MeshStandardMaterial({
+          map: textura,
+          roughness: 0.8,
+          metalness: 0,
+        });
+      }
+      // El GLB de prueba trae ~415k vértices: se recorta para el juego.
+      reducirMalla(malla, CONFIG.maxVerticesMallaPrueba);
       malla.castShadow = true;
       malla.receiveShadow = true;
     }

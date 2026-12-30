@@ -17,6 +17,12 @@ export const CONFIG = {
    *  que encajar con un personaje de este tamaño (figuras magenta de
    *  `mapa/nivel-1.ts`). */
   alturaJugador: 1.7,
+  /**
+   * Máximo de vértices por malla cuando se carga un GLB de prueba sin
+   * geometría reducida (el GLB de white_mesh trae ~415k vértices, demasiado
+   * para el juego; se recorta a esta cantidad al cargar).
+   */
+  maxVerticesMallaPrueba: 50000,
   /** Ancho de la cápsula de colisión del jugador, en metros. */
   anchoJugador: 0.6,
   /* ──────────────────────── Personaje (S03) ───────────────────────── */
