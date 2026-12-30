@@ -56,6 +56,27 @@ export type Movimiento =
       desfase?: number;
     };
 
+/**
+ * Paseo aleatorio de un NPC decorativo (P4, #159): sortea con `Dado` y
+ * semilla entre los `waypoints` y va de uno en uno. Es un dato, igual que
+ * `Movimiento`; la función que lo evalúa vive en `paseo.ts` (lógica pura,
+ * probada con Vitest sin renderizar).
+ *
+ * La semilla hace el paseo reproducible (misma semilla, mismo recorrido),
+ * que es lo que permite probarlo y lo que usará `sortearAzar` si un día
+ * se quiere variar en cada carrera.
+ */
+export interface Paseo {
+  /** Semilla del dado del NPC (misma semilla → mismo recorrido). */
+  semilla: number;
+  /**
+   * Destinos por los que va pasando. Solo se usan X y Z (la Y del NPC la
+   * fija su caja): el mercado es plano y así un waypoint mal puesto no
+   * puede hacer flotar a la figura. Hacen falta al menos 2.
+   */
+  waypoints: Punto3[];
+}
+
 /** Caja rectangular del blockout. El origen es su CENTRO. */
 export interface Caja {
   /** Identificador único dentro del nivel (para depurar y validar). */
@@ -110,6 +131,13 @@ export interface Caja {
   cilindro?: boolean;
   /** Si existe, la caja se mueve sola en cada fotograma. */
   movimiento?: Movimiento;
+  /**
+   * Si existe, la pieza pasea por sus waypoints (NPCs del mercado, #159):
+   * va de uno en uno eligiendo el siguiente con un dado de semilla. Solo
+   * en piezas `soloDibujo` y sin `movimiento` a la vez (lo comprueba
+   * `validacion.ts`).
+   */
+  paseo?: Paseo;
   /** Para qué sirve, en una frase. Aparece en las pruebas y al depurar. */
   descripcion?: string;
 }

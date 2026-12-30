@@ -92,6 +92,30 @@ export const CONFIG = {
   /** Pellejo entre la cápsula y el muro: si es 0, se queda pegada. */
   separacionColision: 0.02,
 
+  /* ───────────── Paseo de los NPCs del mercado (P4, #159) ───────────── */
+
+  /**
+   * Velocidad del paseo de los NPCs, en m/s. Un paso tranquilo: bastante
+   * por debajo del jugador que camina (2,5) para que se lean como
+   * decoración viva y no compitan por la atención.
+   */
+  velocidadPaseoNpc: 0.8,
+  /** Segundos que se queda el NPC mirando cada waypoint antes de seguir. */
+  esperaPaseoNpc: 3,
+  /**
+   * Distancia (m) a la que un waypoint se considera alcanzado. El avance
+   * por paso (0,8 × 1/60 ≈ 0,013) queda muy por debajo, así que el NPC
+   * siempre planta EXACTAMENTE en el waypoint y no oscila alrededor.
+   */
+  llegadaPaseoNpc: 0.05,
+  /**
+   * Giro máximo del NPC paseando, en radianes por segundo. Por debajo del
+   * giro del jugador (12) para que al girar hacia el siguiente waypoint
+   * se note el cuerpo girando, no un teletransporte; un giro de 90° tarda
+   * ~0,4 s.
+   */
+  velocidadGiroNpc: 4,
+
   /* ───────────── Obstáculos, caídas y vidas (S04) ───────────── */
 
   /**

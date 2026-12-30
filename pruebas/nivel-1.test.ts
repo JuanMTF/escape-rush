@@ -480,4 +480,63 @@ describe('puestos y NPCs del mercado (P1+P4, reparto D034, #159)', () => {
       expect(choca, `${npc.id} se mete dentro de otra pieza`).toBe(false);
     }
   });
+
+  it('los 4 NPCs pasean con sus waypoints y su semilla (P4b)', () => {
+    expect(npcs).toHaveLength(4);
+    for (const npc of npcs) {
+      const paseo = npc.paseo;
+      expect(paseo, `${npc.id} sin paseo`).toBeDefined();
+      if (paseo === undefined) continue;
+
+      // Semilla finita y distinta por NPC: si dos compartieran dado,
+      // pasearían idénticos y se vería un coro.
+      expect(Number.isFinite(paseo.semilla)).toBe(true);
+      expect(
+        npcs.filter((otro) => otro.paseo?.semilla === paseo.semilla),
+      ).toHaveLength(1);
+
+      // Al menos 2 destinos, todos finitos y dentro del lobby, y ninguno
+      // encima de un obstáculo visible (pilón, árbol, puesto...).
+      expect(paseo.waypoints.length).toBeGreaterThanOrEqual(2);
+      for (const punto of paseo.waypoints) {
+        expect(Number.isFinite(punto.x) && Number.isFinite(punto.z)).toBe(true);
+        expect(punto.x).toBeGreaterThanOrEqual(-16.5);
+        expect(punto.x).toBeLessThanOrEqual(16.5);
+        expect(punto.z).toBeGreaterThanOrEqual(-33.5);
+        expect(punto.z).toBeLessThanOrEqual(0);
+
+        // Un waypoint dentro de un muro o puesto chocaría al dibujarlo:
+        // solo cuentan las piezas que REALMENTE estorban a pie, es decir
+        // las que sobresalen del suelo y llegan hasta la cintura de un
+        // NPC (el `terreno` y los suelos quedan fuera: su cara superior
+        // está en y = 0 o debajo).
+        const dentroDe = NIVEL_1.estructura.filter((otra) => {
+          if (otra === npc || otra.paseo !== undefined) return false;
+          if (otra.soloDibujo === true || otra.soloColision === true) {
+            return false;
+          }
+          const cara = otra.posicion.y + otra.tamaño.y / 2;
+          const base = otra.posicion.y - otra.tamaño.y / 2;
+          const estorbaEnY = cara > 0.05 && base < 1.7;
+          return (
+            estorbaEnY &&
+            Math.abs(otra.posicion.x - punto.x) < otra.tamaño.x / 2 + 0.4 &&
+            Math.abs(otra.posicion.z - punto.z) < otra.tamaño.z / 2 + 0.4
+          );
+        });
+        expect(
+          dentroDe.map((c) => c.id),
+          `waypoint de ${npc.id} en ${punto.x},${punto.z}`,
+        ).toEqual([]);
+      }
+    }
+  });
+
+  it('el paseo no se mezcla con el movimiento ni choca con la colisión', () => {
+    for (const npc of npcs) {
+      expect(npc.movimiento).toBeUndefined();
+      expect(npc.soloColision).toBeUndefined();
+      expect(npc.soloDibujo).toBe(true);
+    }
+  });
 });

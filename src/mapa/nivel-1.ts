@@ -21,7 +21,7 @@ import {
   texturar,
 } from './auxiliares';
 import { PALETA } from './paleta';
-import type { Caja, Marca, Movimiento, Nivel, Paso } from './tipos';
+import type { Caja, Marca, Movimiento, Nivel, Punto3, Paso } from './tipos';
 import type { IdModelo } from './modelos';
 import type { IdTextura } from './texturas';
 
@@ -371,17 +371,81 @@ const PUESTO = { ancho: 2.275, alto: 2.275, fondo: 1.15 } as const;
  * Los 4 NPCs de relleno (P4): fichero, posición en planta y giro. Las
  * coordenadas las midió @casa sobre el terreno con Blender (#159) y el
  * giro apunta al sitio al que mira cada uno (puestos, entrada...).
+ *
+ * Desde el 2026-12-30 pasean (#159, «que se muevan de forma aleatoria»):
+ * cada uno lleva sus waypoints (solo X y Z, la Y no se usa) y su semilla
+ * del dado. Los waypoints están elegidos a mano para no cruzar nada
+ * visible: puestos en x = ±13, pilones en z −13,5..−6,5 con |x| ≥ 7,5,
+ * árbol en (0, −28), arbustos en (±7, −20) y barriles en z ≈ −31.
+ * Las semillas van separadas ~1000 para que los primeros sorteos de los
+ * cuatro no salgan casi iguales (el LCG arranca correlacionado con
+ * semillas seguidas).
  */
 const NPCS_MERCADO: {
   modelo: IdModelo;
   x: number;
   z: number;
   rot: number;
+  semilla: number;
+  waypoints: Punto3[];
 }[] = [
-  { modelo: 'npc-1', x: -10.3, z: -24, rot: -Math.PI / 2 },
-  { modelo: 'npc-2', x: 10.3, z: -18, rot: Math.PI / 2 },
-  { modelo: 'npc-3', x: -3, z: -26, rot: 0 },
-  { modelo: 'npc-4', x: 6, z: -14, rot: 0 },
+  {
+    modelo: 'npc-1',
+    x: -10.3,
+    z: -24,
+    rot: -Math.PI / 2,
+    semilla: 1013,
+    // Barrio oeste: entre el puesto de x −13 y el arbusto de (−7, −20).
+    waypoints: [
+      { x: -10.5, y: 0, z: -27 },
+      { x: -8.5, y: 0, z: -23 },
+      { x: -10.8, y: 0, z: -19.5 },
+      { x: -11.5, y: 0, z: -24.5 },
+    ],
+  },
+  {
+    modelo: 'npc-2',
+    x: 10.3,
+    z: -18,
+    rot: Math.PI / 2,
+    semilla: 2026,
+    // Barrio este: por debajo del pilón derecho (z ≤ −13,5) y sin
+    // rozar el arbusto de (7, −20).
+    waypoints: [
+      { x: 10.5, y: 0, z: -15.5 },
+      { x: 8.8, y: 0, z: -19 },
+      { x: 11, y: 0, z: -22 },
+      { x: 9.8, y: 0, z: -16.5 },
+    ],
+  },
+  {
+    modelo: 'npc-3',
+    x: -3,
+    z: -26,
+    rot: 0,
+    semilla: 3039,
+    // Centro-fondo: rodea el árbol del patio sin pisarle el tronco.
+    waypoints: [
+      { x: -4.5, y: 0, z: -26.8 },
+      { x: -1.8, y: 0, z: -24.5 },
+      { x: -4.8, y: 0, z: -22.5 },
+      { x: -2.5, y: 0, z: -27.5 },
+    ],
+  },
+  {
+    modelo: 'npc-4',
+    x: 6,
+    z: -14,
+    rot: 0,
+    semilla: 4052,
+    // Junto a la puerta del tramo 1: fuera del pilón y del arbusto.
+    waypoints: [
+      { x: 5.5, y: 0, z: -14.5 },
+      { x: 4, y: 0, z: -18 },
+      { x: 6.5, y: 0, z: -22 },
+      { x: 5, y: 0, z: -16.5 },
+    ],
+  },
 ];
 
 /* ─────────────────────── Fuente maya: colisión ──────────────────────── */
@@ -598,7 +662,7 @@ const ESTRUCTURA: Caja[] = [
   // posiciones que midió @casa — ninguna toca muro, pilón, arbusto,
   // barril, árbol ni figura de escala. Son `soloDibujo`: decoración pura
   // sin colisión, una caja detrás sería un obstáculo invisible que el
-  // jugador no vería chocar.
+  // jugador no vería chocar. Pasean por sus waypoints (P4b).
   ...NPCS_MERCADO.map((npc, i) => ({
     ...modelar(
       caja(
@@ -616,6 +680,7 @@ const ESTRUCTURA: Caja[] = [
       npc.rot,
     ),
     soloDibujo: true,
+    paseo: { semilla: npc.semilla, waypoints: npc.waypoints },
   })),
 
   // ropa tendida que tira al pasar (U4, tramo 1). Altura de pecho para un

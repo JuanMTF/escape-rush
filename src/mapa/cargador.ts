@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as clonarEsqueleto } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { CONFIG } from '../config';
 import { crearMarca, OPACIDAD_AVISO } from './marcadores';
 import { MODELOS, type IdModelo } from './modelos';
+import { crearPaseo, pasear, type EstadoPaseo } from './paseo';
 import { avisoEn, parpadeoEn, posicionEn, rodaduraEn } from './trayectorias';
 import { TEXTURAS } from './texturas';
 import type { Caja, Movimiento, Nivel, Punto3 } from './tipos';
@@ -177,6 +180,11 @@ export interface ModeloCargado {
   objeto: THREE.Object3D;
   /** Altura del GLB en metros: el cargador escala hasta `tamaño.y`. */
   altura: number;
+  /**
+   * Clips que trae el GLB (`reposo`, `caminar`...); vacío si el modelo
+   * no se anima. Los usan los NPCs paseando para elegir su clip.
+   */
+  animaciones: THREE.AnimationClip[];
 }
 
 /** Lo que `construirNivel` necesita saber de los modelos del nivel. */
@@ -187,7 +195,10 @@ export type ModelosCargados = ReadonlyMap<IdModelo, ModeloCargado>;
  * convención del nivel es que `posicion` es el CENTRO de la pieza) y
  * mide su altura para poder escalarlo después.
  */
-function prepararModelo(escena: THREE.Object3D): ModeloCargado {
+function prepararModelo(
+  escena: THREE.Object3D,
+  animaciones: THREE.AnimationClip[],
+): ModeloCargado {
   escena.updateWorldMatrix(true, true);
   const caja = new THREE.Box3().setFromObject(escena);
   const centro = caja.getCenter(new THREE.Vector3());
@@ -198,7 +209,11 @@ function prepararModelo(escena: THREE.Object3D): ModeloCargado {
   escena.position.sub(centro);
   plantilla.add(escena);
 
-  return { objeto: plantilla, altura: caja.getSize(new THREE.Vector3()).y };
+  return {
+    objeto: plantilla,
+    altura: caja.getSize(new THREE.Vector3()).y,
+    animaciones,
+  };
 }
 
 /**
@@ -216,7 +231,7 @@ export async function cargarModelos(): Promise<ModelosCargados> {
     const archivo = MODELOS[id].archivo;
     try {
       const gltf = await cargador.loadAsync(`modelos/${archivo}`);
-      modelos.set(id, prepararModelo(gltf.scene));
+      modelos.set(id, prepararModelo(gltf.scene, gltf.animations));
     } catch (error) {
       throw new Error(
         `No se pudo cargar el modelo "${archivo}". ` +
@@ -263,7 +278,15 @@ function crearModelo(datos: Caja, modelos: ModelosCargados): THREE.Object3D {
     );
   }
 
-  const instancia = plantilla.objeto.clone();
+  // Un modelo con rig y clips (los NPCs) NO se puede clonar a pelo:
+  // `Object3D.clone()` deja los SkinnedMesh apuntando al esqueleto de la
+  // plantilla, y al animar uno se moverían todos a la vez (AGENTS §9:
+  // clonar con `SkeletonUtils.clone()`). Los modelos sin animación se
+  // clonan a pelo, que es más barato y no tiene esqueleto que repartir.
+  const instancia =
+    plantilla.animaciones.length > 0
+      ? clonarEsqueleto(plantilla.objeto)
+      : plantilla.objeto.clone();
   instancia.name = datos.id;
   // La altura manda (por eso está en tamaño.y); el ancho lo fija la malla.
   instancia.scale.setScalar(datos.tamaño.y / plantilla.altura);
@@ -277,6 +300,87 @@ function crearModelo(datos: Caja, modelos: ModelosCargados): THREE.Object3D {
     }
   });
   return instancia;
+}
+
+/** Un NPC paseando: su estado, su mezclador y los clips que puede sonar. */
+interface Paseante {
+  estado: EstadoPaseo;
+  malla: THREE.Object3D;
+  mezclador: THREE.AnimationMixer;
+  /** Clip de parado (`reposo`) o `null` si el GLB no lo trae. */
+  accionReposo: THREE.AnimationAction | null;
+  /** Clip andando (`caminar`) o `null` si el GLB no lo trae. */
+  accionCaminar: THREE.AnimationAction | null;
+  /** Qué clip está sonando (para no refundir en cada fotograma). */
+  clipActual: 'reposo' | 'caminar' | null;
+}
+
+/**
+ * Monta el paseo y el mezclador de un NPC sobre SU copia del modelo.
+ *
+ * Si el GLB no trae `reposo` o `caminar` el NPC igual pasea: solo que se
+ * quedará en su pose (defensa ante un GLB cambiado; los nuestros traen
+ * los8 clips, ver `herramientas/npcs-tavi.py`).
+ */
+function crearPaseante(
+  malla: THREE.Object3D,
+  datos: Caja,
+  modelos: ModelosCargados,
+): Paseante {
+  const paseo = datos.paseo;
+  if (paseo === undefined) {
+    throw new Error(`La pieza "${datos.id}" llegó a crearPaseante sin paseo`);
+  }
+
+  // El giro de arranque es el de la caja (los NPCs "frentes al centro"):
+  // el paseo lo va cambiando a partir de ahí.
+  const estado = crearPaseo(paseo, datos.posicion);
+  estado.giro = datos.rotacionY ?? 0;
+  malla.rotation.y = estado.giro;
+
+  const plantilla =
+    datos.modelo === undefined ? undefined : modelos.get(datos.modelo);
+  const mezclador = new THREE.AnimationMixer(malla);
+  let accionReposo: THREE.AnimationAction | null = null;
+  let accionCaminar: THREE.AnimationAction | null = null;
+
+  for (const clip of plantilla?.animaciones ?? []) {
+    const accion = mezclador.clipAction(clip);
+    if (clip.name === 'reposo') accionReposo = accion;
+    if (clip.name === 'caminar') accionCaminar = accion;
+  }
+  // Arranca parado (la espera inicial lo mantiene quieto los primeros
+  // fotogramas); al primer `pasear` que diga "caminando" se funde.
+  accionReposo?.play();
+
+  return {
+    estado,
+    malla,
+    mezclador,
+    accionReposo,
+    accionCaminar,
+    clipActual: accionReposo === null ? null : 'reposo',
+  };
+}
+
+/**
+ * Pasa al clip que toca con un fundido corto (mismo truco que la vista
+ * del jugador: sin fundido, el cambio de pose se ve como un espasmo).
+ */
+function cambiarClip(paseante: Paseante, deseado: 'reposo' | 'caminar'): void {
+  if (deseado === paseante.clipActual) return;
+  const nueva =
+    deseado === 'caminar' ? paseante.accionCaminar : paseante.accionReposo;
+  const previa =
+    paseante.clipActual === 'caminar'
+      ? paseante.accionCaminar
+      : paseante.accionReposo;
+
+  nueva?.reset().fadeIn(CONFIG.duracionMezclaAnimacion).play();
+  previa?.fadeOut(CONFIG.duracionMezclaAnimacion);
+  // Aunque `nueva` no exista (GLB sin ese clip) se marca como actual:
+  // si no, se reintentaría el fundido 60 veces por segundo para nada.
+  paseante.clipActual = deseado;
 }
 
 export function construirNivel(
@@ -302,6 +406,14 @@ export function construirNivel(
   }[] = [];
   // Flechas de dirección: material propio, parpadean con `parpadeoEn`.
   const flechas: THREE.MeshBasicMaterial[] = [];
+  // NPCs paseando (P4, #159): su estado de paseo, su mezclador de
+  // animaciones y el clip que están sonando ahora.
+  const paseantes: Paseante[] = [];
+  /**
+   * Último tiempo visto por `animar`: de la diferencia sale el dt del
+   * paseo y del mezclador (el reloj que llega es acumulado, no delta).
+   */
+  let relojPrevio = 0;
 
   const añadir = (cajas: Caja[]): void => {
     for (const datos of cajas) {
@@ -316,6 +428,9 @@ export function construirNivel(
           movimiento: datos.movimiento,
           rodadura: rodaduraDe(datos, malla),
         });
+      }
+      if (datos.paseo !== undefined) {
+        paseantes.push(crearPaseante(malla, datos, modelos));
       }
     }
   };
@@ -350,6 +465,21 @@ export function construirNivel(
   return {
     grupo,
     animar: (segundos: number): void => {
+      // dt del reloj de la lógica: la primera llamada es 0 (o salta al
+      // tiempo que haya) para no arrancar con un pelotón de segundos.
+      const dt = Math.max(0, segundos - relojPrevio);
+      relojPrevio = segundos;
+
+      for (const paseante of paseantes) {
+        const { estado, malla } = paseante;
+        pasear(estado, dt);
+        // La Y no se toca: el mercado es plano y la fija la caja.
+        malla.position.set(estado.x, malla.position.y, estado.z);
+        malla.rotation.y = estado.giro;
+        cambiarClip(paseante, estado.caminando ? 'caminar' : 'reposo');
+        paseante.mezclador.update(dt);
+      }
+
       for (const { malla, movimiento, rodadura } of animados) {
         const posicion = posicionEn(movimiento, segundos);
         malla.position.set(posicion.x, posicion.y, posicion.z);

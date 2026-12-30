@@ -101,6 +101,44 @@ function comprobarCajas(
         `${grupo} "${caja.id}": un cilindro necesita tamaño.x == tamaño.z (${t.x} vs ${t.z})`,
       );
     }
+    // El paseo (NPCs, #159) es decoración que se mueve sola: solo tiene
+    // sentido en una pieza que NO choca (si chocara, el choque seguiría
+    // quedándose en la caja original mientras el dibujo pasea) y nunca
+    // junto a un `movimiento` (dos formas de mover la misma pieza a la
+    // vez: una apaga a la otra).
+    const paseo = caja.paseo;
+    if (paseo !== undefined) {
+      if (caja.soloDibujo !== true) {
+        problemas.push(
+          `${grupo} "${caja.id}": un paseo solo puede ir en una pieza soloDibujo`,
+        );
+      }
+      if (caja.movimiento !== undefined) {
+        problemas.push(
+          `${grupo} "${caja.id}": no puede tener paseo y movimiento a la vez`,
+        );
+      }
+      if (paseo.waypoints.length < 2) {
+        problemas.push(
+          `${grupo} "${caja.id}": el paseo necesita al menos 2 waypoints (hay ${paseo.waypoints.length})`,
+        );
+      }
+      if (!Number.isFinite(paseo.semilla)) {
+        problemas.push(`${grupo} "${caja.id}": semilla de paseo no finita`);
+      }
+      if (
+        !paseo.waypoints.every(
+          (punto) =>
+            Number.isFinite(punto.x) &&
+            Number.isFinite(punto.y) &&
+            Number.isFinite(punto.z),
+        )
+      ) {
+        problemas.push(
+          `${grupo} "${caja.id}": waypoint de paseo con coordenada no finita`,
+        );
+      }
+    }
   }
 
   return problemas;

@@ -14,7 +14,10 @@ import type { Caja, Marca, Movimiento, Nivel } from '../src/mapa/tipos';
 describe('cargador · animación', () => {
   /** Modelos falsos: basta un grupo con su altura para clonar. */
   const modelos: ModelosCargados = new Map([
-    ['roca-grande', { objeto: new THREE.Group(), altura: 1.4 }],
+    [
+      'roca-grande',
+      { objeto: new THREE.Group(), altura: 1.4, animaciones: [] },
+    ],
   ]);
 
   /** Giro inicial de la pieza: 1 radián sobre Y (para verlo conservado). */
