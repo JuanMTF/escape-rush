@@ -10,7 +10,8 @@ globalThis.FileReader = class {
 
 const fs = await import('fs');
 const { OBJLoader } = await import('three/examples/jsm/loaders/OBJLoader.js');
-const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');
+const { GLTFExporter } =
+  await import('three/examples/jsm/exporters/GLTFExporter.js');
 const THREE = await import('three');
 
 // Convierte isabela.obj a GLB usando Three.js en Node.
@@ -25,17 +26,22 @@ scene.add(objetos);
 
 const exporter = new GLTFExporter();
 const resultado = await new Promise((resolve, reject) => {
-  exporter.parse(scene, (datos) => {
-    if (datos && typeof datos.json === 'object') {
-      resolve(datos);
-    } else if (datos instanceof ArrayBuffer) {
-      resolve(datos);
-    } else if (datos instanceof Blob) {
-      datos.arrayBuffer().then((arr) => resolve(arr), reject);
-    } else {
-      reject(new Error('Formato no soportado'));
-    }
-  }, (err) => reject(err), { binary: true });
+  exporter.parse(
+    scene,
+    (datos) => {
+      if (datos && typeof datos.json === 'object') {
+        resolve(datos);
+      } else if (datos instanceof ArrayBuffer) {
+        resolve(datos);
+      } else if (datos instanceof Blob) {
+        datos.arrayBuffer().then((arr) => resolve(arr), reject);
+      } else {
+        reject(new Error('Formato no soportado'));
+      }
+    },
+    (err) => reject(err),
+    { binary: true },
+  );
 });
 
 if (!(resultado instanceof ArrayBuffer)) {

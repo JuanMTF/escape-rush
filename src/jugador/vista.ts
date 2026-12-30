@@ -134,12 +134,12 @@ function prepararTavi(escena: THREE.Object3D): THREE.Group {
       const sinTextura =
         materialActual === undefined ||
         (Array.isArray(materialActual)
-          ? materialActual.every((m) => (m as THREE.MeshStandardMaterial).map === undefined)
+          ? materialActual.every(
+              (m) => (m as THREE.MeshStandardMaterial).map === undefined,
+            )
           : (materialActual as THREE.MeshStandardMaterial).map === undefined);
       if (sinTextura) {
-        const textura = new THREE.TextureLoader().load(
-          'texturas/isabela.png',
-        );
+        const textura = new THREE.TextureLoader().load('texturas/isabela.png');
         malla.material = new THREE.MeshStandardMaterial({
           map: textura,
           roughness: 0.8,

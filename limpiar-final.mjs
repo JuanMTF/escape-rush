@@ -10,7 +10,7 @@ for (const f of archivos) {
   try {
     fs.unlinkSync(f);
     console.log('eliminado ' + f);
-  } catch (e) {
+  } catch {
     console.log('no existe ' + f);
   }
 }
