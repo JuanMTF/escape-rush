@@ -359,6 +359,128 @@ function posicionPuesto(indice: number): { x: number; z: number } {
   return { x: indice < 3 ? -13 : 13, z: -30 + (indice % 3) * 6 };
 }
 
+/* ─────────────────────── Fuente maya: colisión ──────────────────────── */
+
+/**
+ * Colisión invisible de la fuente maya (2026-12-29, petición de Juan:
+ * «que se pueda subir y no sea una caja»; ensanchada y redondeada el
+ * 2026-12-30 en #165/#166). Son 11 piezas `soloColision` que copian la
+ * forma real del GLB —los mismos números que
+ * `herramientas/fuente-maya.py`—: 6 escalones, la losa, el tazón, la
+ * columna y el manantial. La pieza `fuente-maya` (que sí se ve) es
+ * `soloDibujo`: si además chocara, el jugador tropezaría con una caja
+ * de 8,1 × 3,79 y no podría trepar nunca.
+ *
+ * Los escalones miden 0,275 m (≤ `CONFIG.saltoAutomatico`) y su huella
+ * 0,35 m (≥ `CONFIG.huellaMinimaAutostep` = 0,15): la cápsula los sube
+ * sola (autostep) con las botas sobre la piedra. La losa, el tazón y
+ * la columna son CILINDROS, no cajas: el dibujo es redondo y una caja
+ * cuadrada se le salía por las esquinas (hasta 0,52 m de aire
+ * invisible, #166). El tazón se pisa a la altura del agua (2,32 m): se
+ * entra y se sale nadando a pie.
+ */
+const Z_FUENTE = 86;
+/** Superficie de la losa resbaladiza: ahí apoya la fuente. */
+const BASE_FUENTE = 0.15;
+const ANCHOS_FUENTE = [8.1, 7.4, 6.7, 6.0, 5.3, 4.6];
+const ESCALON_FUENTE = 0.275;
+/**
+ * Cuánto van las cajas de colisión por dentro del dibujo (en metros).
+ * 4 cm: la piedra visible siempre sobresale bajo los pies y no se puede
+ * pisar aire invisible (#166). Solo en x y z; la altura es exacta.
+ */
+const MARGEN_CAJA = 0.04;
+/** Y de la superficie de cada pieza (medidas en el guion de Blender). */
+const SUP_LOSA = BASE_FUENTE + 1.9; // 2,05: cima de la losa
+const SUP_AGUA = SUP_LOSA + 0.27; // 2,32: agua del tazón (pisable)
+const SUP_COLUMN = SUP_AGUA + 1.1; // 3,42: cima de la columna
+const SUP_MANANTIAL = SUP_COLUMN + 0.22; // 3,64: base del manantial
+const CIMA_FUENTE = BASE_FUENTE + 3.79; // 3,94: tazón del manantial
+
+/**
+ * Caja invisible de la fuente (solo choca; el dibujo es el GLB).
+ *
+ * La colisión va `MARGEN_CAJA` por DENTRO del dibujo en x y z: así la
+ * piedra visible siempre sobresale un poco por debajo de los pies y es
+ * imposible apoyarse en aire invisible (#166: «hacer las cajas de los
+ * escalones más pequeñas»). En y no se toca: las caras superiores
+ * tienen que coincidir con la piedra para pisar a la altura exacta.
+ *
+ * @param cilindro si la forma es un cilindro de radio `ancho / 2` en
+ *   vez de caja (losa y tazón redondos, #166)
+ */
+function contra(
+  id: string,
+  ancho: number,
+  alto: number,
+  base: number,
+  descripcion: string,
+  cilindro = false,
+): Caja {
+  const cajaAncho = ancho - 2 * MARGEN_CAJA;
+  return {
+    id: `fuente-${id}`,
+    posicion: { x: 0, y: base + alto / 2, z: Z_FUENTE },
+    tamaño: { x: cajaAncho, y: alto, z: cajaAncho },
+    color: PALETA.caliza,
+    soloColision: true,
+    ...(cilindro && { cilindro: true }),
+    descripcion,
+  };
+}
+
+const ESCALERA_FUENTE: Caja[] = [
+  ...ANCHOS_FUENTE.map((ancho, i) =>
+    contra(
+      `escalón-${i + 1}`,
+      ancho,
+      ESCALON_FUENTE,
+      BASE_FUENTE + i * ESCALON_FUENTE,
+      `Escalón ${i + 1} de la fuente (se sube con autostep)`,
+    ),
+  ),
+  contra(
+    'losa',
+    3.9,
+    SUP_LOSA - (BASE_FUENTE + 6 * ESCALON_FUENTE),
+    BASE_FUENTE + 6 * ESCALON_FUENTE,
+    'Losa redonda bajo el tazón',
+    true,
+  ),
+  // El tazón se corta a la altura del agua (0,27) y no del borde
+  // (0,30): así se pisa el agua sin quedar flotando 3 cm en el aire.
+  contra(
+    'tazon',
+    3.2,
+    SUP_AGUA - SUP_LOSA,
+    SUP_LOSA,
+    'Pared del tazón (se entra al agua)',
+    true,
+  ),
+  contra(
+    'columna',
+    0.7,
+    SUP_COLUMN - SUP_AGUA,
+    SUP_AGUA,
+    'Columna del manantial',
+    true,
+  ),
+  contra(
+    'manantial-base',
+    1.0,
+    SUP_MANANTIAL - SUP_COLUMN,
+    SUP_COLUMN,
+    'Base del manantial',
+  ),
+  contra(
+    'manantial-tazon',
+    1.1,
+    CIMA_FUENTE - SUP_MANANTIAL,
+    SUP_MANANTIAL,
+    'Tazón alto del manantial',
+  ),
+];
+
 const ESTRUCTURA: Caja[] = [
   // Plataforma del templo. Su cara superior (y = −1) TOCA por debajo los
   // suelos (grosor 1 m, de y = −1 a y = 0): si quedara más abajo, todo el
@@ -516,23 +638,54 @@ const ESTRUCTURA: Caja[] = [
   caja('posta-ropa-2-izq', 0.3, 1.6, 0.3, -2, 0.8, 40, PALETA.madera),
   caja('posta-ropa-2-der', 0.3, 1.6, 0.3, 5, 0.8, 40, PALETA.madera),
 
-  // Losa mojada con musgo: resbala (T3, tramo 2).
-  caja(
-    'losa-resbaladiza',
-    10,
-    0.15,
-    14,
-    0,
-    0.075,
-    86,
-    PALETA.musgo,
-    'Losa resbaladiza (T3)',
-  ),
+  // Losa mojada con musgo: resbala (T3, tramo 2). El `resbaladiza` es el
+  // dato que usa la S04 para quitarle aceleración al jugador que la pisa.
+  {
+    ...caja(
+      'losa-resbaladiza',
+      10,
+      0.15,
+      14,
+      0,
+      0.075,
+      86,
+      PALETA.musgo,
+      'Losa resbaladiza (T3)',
+    ),
+    resbaladiza: true,
+  },
 
   // Pedestales de la sala: sitio donde irán las estatuas del puzle (D006).
   caja('pedestal-1', 2, 1.5, 2, -6, 0.75, 160, PALETA.caliza, 'Estatua 1'),
   caja('pedestal-2', 2, 1.5, 2, 0, 0.75, 172, PALETA.caliza, 'Estatua 2'),
   caja('pedestal-3', 2, 1.5, 2, 6, 0.75, 160, PALETA.caliza, 'Estatua 3'),
+  // ... y la FUENTE MAYA encima (P2 del reparto D034, petición de Juan
+  // 2026-12-27: "hay que poner alguna fuente en donde está lo verde").
+  // Solo DIBUJA: es un GLB con forma de pirámide, no una caja, así que
+  // su colisión la dan las cajas invisibles de `ESCALERA_FUENTE` (petición
+  // de Juan 2026-12-29: "que se pueda subir y no sea una caja").
+  // Base de 8,1 m sobre los 10×14 de la losa: sobran ~0,95 m por lado
+  // para esquivarla (y el suelo resbala).
+  modelar(
+    {
+      ...caja(
+        'fuente-maya',
+        8.1,
+        3.79,
+        8.1,
+        0,
+        // La losa tiene el borde superior en y = 0,15: la fuente se apoya
+        // AHÍ (si no, se hundiría medio metro en la losa).
+        0.15 + 3.79 / 2,
+        86,
+        PALETA.caliza,
+        'Fuente escalonada maya (P2)',
+      ),
+      soloDibujo: true,
+    },
+    'fuente',
+  ),
+  ...ESCALERA_FUENTE,
 ];
 
 /* ───────────────────── Naturaleza y atrezzo de la calle ───────────────── */

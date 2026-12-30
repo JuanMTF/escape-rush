@@ -58,6 +58,36 @@
       .ajuste-camara:hover {
         background: rgba(0, 0, 0, 0.78);
       }
+      /* Marcador de vidas y avisos de carrera (S04): solo informa. */
+      .hud {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        padding: 6px 10px;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.55);
+        color: #f2f2f2;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+        pointer-events: none;
+      }
+      .hud-aviso {
+        position: fixed;
+        top: 18%;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 8px 14px;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.7);
+        color: #ffd76a;
+        font:
+          600 16px/1.4 system-ui,
+          sans-serif;
+        text-align: center;
+        pointer-events: none;
+        max-width: calc(100vw - 24px);
+      }
     </style>
   </head>
   <body>

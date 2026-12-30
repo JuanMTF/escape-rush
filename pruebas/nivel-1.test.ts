@@ -359,3 +359,62 @@ describe('nivel 1 · fachadas (D023)', () => {
     }
   });
 });
+
+describe('fuente maya · trepable (petición de Juan, 2026-12-29)', () => {
+  const escalones = NIVEL_1.estructura.filter((c) =>
+    c.id.startsWith('fuente-escalón'),
+  );
+
+  it('tiene 6 escalones y todos miden ≤ saltoAutomatico (se suben solos)', () => {
+    expect(escalones).toHaveLength(6);
+    for (const escalon of escalones) {
+      expect(
+        escalon.tamaño.y,
+        `${escalon.id} mide ${escalon.tamaño.y} m`,
+      ).toBeLessThanOrEqual(CONFIG.saltoAutomatico);
+    }
+  });
+
+  it('la huella de cada escalón es suficientemente ancha para el autostep', () => {
+    // La huella es la mitad de la diferencia entre anchos: es lo que la
+    // cápsula tiene que recorrer en horizontal para subir el escalón.
+    // Tiene que ser MAYOR que `huellaMinimaAutostep` (parámetro
+    // `minWidth` de `enableAutostep`), si no, la cápsula se atasca
+    // subiendo (#157). Con el ensanche #165 las huellas miden 0,35.
+    const anchos = escalones.map((e) => e.tamaño.x);
+    for (let i = 0; i < anchos.length - 1; i += 1) {
+      const actual = anchos[i];
+      const siguiente = anchos[i + 1];
+      if (actual === undefined || siguiente === undefined) continue;
+      const huella = (actual - siguiente) / 2;
+      expect(
+        huella,
+        `escalón ${i + 1}: huella ${huella} m`,
+      ).toBeGreaterThanOrEqual(CONFIG.huellaMinimaAutostep);
+    }
+  });
+
+  it('la pieza visible no choca; las cajas de la escalera, invisibles', () => {
+    const visible = NIVEL_1.estructura.find((c) => c.id === 'fuente-maya');
+    expect(visible).toBeDefined();
+    expect(visible?.soloDibujo).toBe(true);
+    expect(visible?.soloColision).toBeUndefined();
+    for (const escalon of escalones) {
+      expect(escalon.soloColision).toBe(true);
+      expect(escalon.soloDibujo).toBeUndefined();
+    }
+  });
+
+  it('validación: no se puede ser soloColision y soloDibujo a la vez', () => {
+    const primero = escalones[0];
+    if (primero === undefined) throw new Error('Faltan los escalones');
+    const raro: Caja = { ...primero, id: 'fuente-rara', soloDibujo: true };
+    const problemas = validarNivel({
+      ...NIVEL_1,
+      estructura: [...NIVEL_1.estructura, raro],
+    });
+    expect(problemas).toContain(
+      'estructura "fuente-rara": no puede ser soloColision y soloDibujo a la vez',
+    );
+  });
+});

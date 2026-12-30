@@ -83,6 +83,31 @@ export interface Caja {
    * el mismo modelo no queden todas giradas igual.
    */
   rotacionY?: number;
+  /**
+   * Si la cara superior resbala (S04: la losa mojada con musgo). El
+   * jugador la pisa con menos aceleración, así que frena y arranca mal.
+   * Solo tiene sentido en un suelo o en la estructura pisable.
+   */
+  resbaladiza?: boolean;
+  /**
+   * Solo choca, no se dibuja (fuente trepable, 2026-12-29): cajas
+   * invisibles que dan la forma real por la que el jugador se mueve,
+   * mientras la imagen la pone otra pieza con `modelo`.
+   */
+  soloColision?: boolean;
+  /**
+   * Solo se dibuja, no choca (pieza decorativa cuya colisión real dan
+   * otras cajas `soloColision`: el modelo GLB no sirve como colisión
+   * porque su forma no es una caja).
+   */
+  soloDibujo?: boolean;
+  /**
+   * La forma es un cilindro en vez de caja (fuente redonda, #166): el
+   * radio es `tamaño.x / 2` y exige `tamaño.x == tamaño.z`. Una caja
+   * cuadrada sobre un dibujo redondo se le va por las esquinas (hasta
+   * 0,52 m de aire invisible en el tazón) y el jugador apoya en el vacío.
+   */
+  cilindro?: boolean;
   /** Si existe, la caja se mueve sola en cada fotograma. */
   movimiento?: Movimiento;
   /** Para qué sirve, en una frase. Aparece en las pruebas y al depurar. */

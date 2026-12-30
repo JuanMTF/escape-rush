@@ -87,6 +87,20 @@ function comprobarCajas(
         `${grupo} "${caja.id}": un movimiento solo puede ir en un obstáculo`,
       );
     }
+    // Una pieza no puede ser a la vez invisible y sin colisión: no
+    // sería ni dibujo ni choque (dato inútil, señal de un error).
+    if (caja.soloColision === true && caja.soloDibujo === true) {
+      problemas.push(
+        `${grupo} "${caja.id}": no puede ser soloColision y soloDibujo a la vez`,
+      );
+    }
+    // Un cilindro se define por su radio: si x y z no son iguales, el
+    // radio sería ambiguo (#166, fuente redonda).
+    if (caja.cilindro === true && Math.abs(t.x - t.z) > 1e-9) {
+      problemas.push(
+        `${grupo} "${caja.id}": un cilindro necesita tamaño.x == tamaño.z (${t.x} vs ${t.z})`,
+      );
+    }
   }
 
   return problemas;

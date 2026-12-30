@@ -74,12 +74,69 @@ export const CONFIG = {
   velocidadSeguimientoCamara: 1.5,
   /** Paso mínimo que la cápsula salta sola (bordes de 20 cm), en metros. */
   saltoAutomatico: 0.3,
+  /**
+   * Huella (fondo del escalón) mínima para que el autostep lo suba sin
+   * saltar, en metros. Historia: estaba en 0,3 (= `saltoAutomatico`) y
+   * la fuente quedaba infranqueable andando (sus huellas medían
+   * 0,10-0,29, #157). Con esas huellas el barrido medido dio 0,07 como
+   * único valor que subía los 6 escalones. El 2026-12-30 se ensancharon
+   * las huellas a 0,35 (#165) y el parámetro sube a 0,15, el valor del
+   * plan original (#163): con más margen de huella, la cápsula necesita
+   * menos empuje para subir.
+   */
+  huellaMinimaAutostep: 0.15,
   /** Ángulo máximo que la cápsula puede subir sin resbalar, en grados. */
   pendienteMaxima: 50,
   /** Ángulo a partir del cual la cápsula RESBALA en vez de aguantar. */
   pendienteResbaladiza: 55,
   /** Pellejo entre la cápsula y el muro: si es 0, se queda pegada. */
   separacionColision: 0.02,
+
+  /* ───────────── Obstáculos, caídas y vidas (S04) ───────────── */
+
+  /**
+   * Y por debajo de la cual se considera que el jugador ha caído al vacío
+   * (metros). El circuito está sobre y = 0; el hueco roto baja a −2.
+   */
+  yCaida: -4,
+  /** Vidas con las que se empieza la carrera. */
+  vidasIniciales: 3,
+  /**
+   * Si al agotar las vidas se recargan al volver a la salida (S04). La
+   * carrera no se corta: el reloj sigue corriendo. Pregunta hecha al
+   * usuario por el chat el 2026-12-27.
+   */
+  recargarVidas: true,
+  /**
+   * Segundos durante los que el salto sigue valiendo después de salirse
+   * del suelo («coyote time»): sin esto, saltar en el borde se siente
+   * injusto porque el jugador ya no está «en el suelo».
+   */
+  coyoteTime: 0.1,
+  /**
+   * Segundos que un salto pulsado antes de aterrizar sigue recordándose
+   * («buffer de salto»): el salto sale en el primer fotograma con suelo.
+   */
+  bufferSalto: 0.1,
+  /**
+   * Aceleración (m/s²) del jugador sobre una superficie resbaladiza (la
+   * losa mojada con musgo). Con la normal (24) frena en seco; con esta
+   * arranca y frena mal, así que se resbala. No se usa la fricción de
+   * Rapier porque el jugador es cinemático: no la nota.
+   */
+  aceleracionResbaladiza: 8,
+  /**
+   * Margen (m) de altura alrededor de la cara superior de una losa
+   * resbaladiza para contar que el jugador todavía la pisa.
+   */
+  margenResbaladiza: 0.2,
+  /** Segundos que un aviso (checkpoint, caída) se queda en pantalla. */
+  duracionAviso: 2.5,
+  /**
+   * Velocidad (m/s) que arrastra al jugador un obstáculo que lo cruza.
+   * No mata: solo lo saca del paso (decisión del usuario 2026-12-27).
+   */
+  empujeObstaculo: 8,
 
   /** Cielo de la escena (color en hexadecimal). */
   colorCielo: 0x87ceeb,

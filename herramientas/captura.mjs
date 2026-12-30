@@ -21,12 +21,13 @@ const raiz = fileURLToPath(new URL('..', import.meta.url));
 const puerto = 5199;
 const urlBase = `http://localhost:${puerto}/`;
 
-// Argumento opcional: ninguno (jugador), `primera`, `mercado` o `corriendo`.
+// Argumento opcional: ninguno (jugador), `primera`, `mercado`, `fuente`
+// o `corriendo`.
 const argumento = process.argv[2];
-const argumentos = ['primera', 'mercado', 'corriendo'];
+const argumentos = ['primera', 'mercado', 'corriendo', 'fuente'];
 if (argumento !== undefined && !argumentos.includes(argumento)) {
   console.error(
-    `Argumento desconocido: "${argumento}". Uso: npm run captura [-- primera|mercado|corriendo]`,
+    `Argumento desconocido: "${argumento}". Uso: npm run captura [-- primera|mercado|fuente|corriendo]`,
   );
   process.exit(1);
 }
@@ -43,8 +44,13 @@ const destino = join(raiz, 'capturas', nombreFichero);
 //                    si la cámara sale en 0, sale DENTRO de la copa).
 //   giro=90         → mirando a +X, que es donde está la juguetería; los
 //                    puestos de z = −24 y z = −30 enmarcan la fachada.
-const url =
-  argumento === 'mercado' ? `${urlBase}?camara=4,3,-27&giro=90` : urlBase;
+//   `fuente` (2026-12-27): desde la calle (z = 74) mirando a +Z, donde
+//                    está la losa resbaladiza con la fuente maya (z = 86).
+const VISTAS = {
+  mercado: `${urlBase}?camara=4,3,-27&giro=90`,
+  fuente: `${urlBase}?camara=0,4,74&giro=0`,
+};
+const url = VISTAS[argumento] ?? urlBase;
 
 // Se arranca el binario de Vite con node directamente (sin shell): evita el
 // aviso DEP0190 de Node y funciona igual en Windows y en Linux.
@@ -144,7 +150,10 @@ try {
     );
   }
 
-  if (argumento === 'mercado') {
+  // Vistas que usan la posición de la URL: hay que entrar en la vista
+  // libre para que la cámara la coja (`crearCamaraVuelo` la lee al
+  // crearse). Mercado (S03) y fuente maya (2026-12-27).
+  if (argumento === 'mercado' || argumento === 'fuente') {
     // La posición ya viene dada por la URL (vista de revisión): solo
     // hay que entrar en la vista libre para que la cámara la coja.
     await pagina.keyboard.press('KeyV');

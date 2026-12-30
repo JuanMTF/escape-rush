@@ -3,9 +3,12 @@ import { normalizarAngulo } from '../src/angulos';
 import { CONFIG } from '../src/config';
 import {
   ejesDesdeGiro,
+  puedeSaltar,
   siguienteGiro,
+  siguientesRelojes,
   siguienteVelocidad,
   velocidadDeseada,
+  type MomentoSalto,
 } from '../src/jugador/controlador';
 import type { Entrada } from '../src/jugador/entrada';
 
@@ -179,5 +182,145 @@ describe('giro del cuerpo', () => {
     expect(normalizarAngulo(3 * Math.PI)).toBeCloseTo(Math.PI, 10);
     expect(normalizarAngulo(-3 * Math.PI)).toBeCloseTo(-Math.PI, 10);
     expect(normalizarAngulo(0.5)).toBe(0.5);
+  });
+});
+
+/** Estado de "estar en el aire desde hace rato y sin tocar Espacio". */
+const alAire: MomentoSalto = {
+  enSuelo: false,
+  saltando: false,
+  sinSueloDesde: 1,
+  saltarDesde: 1,
+};
+
+describe('coyote time y buffer de salto (S04)', () => {
+  it('en el suelo con la tecla pulsada se puede saltar', () => {
+    expect(
+      puedeSaltar({
+        enSuelo: true,
+        saltando: true,
+        sinSueloDesde: 0,
+        saltarDesde: 0,
+      }),
+    ).toBe(true);
+  });
+
+  it('recién salido del borde, el salto aún sale (coyote time)', () => {
+    expect(
+      puedeSaltar({
+        ...alAire,
+        saltando: true,
+        sinSueloDesde: CONFIG.coyoteTime / 2,
+        saltarDesde: 0,
+      }),
+    ).toBe(true);
+  });
+
+  it('pasado el coyote time ya no se puede saltar en el aire', () => {
+    expect(
+      puedeSaltar({
+        ...alAire,
+        saltando: true,
+        sinSueloDesde: CONFIG.coyoteTime + 0.05,
+        saltarDesde: 0,
+      }),
+    ).toBe(false);
+  });
+
+  it('si pulsó antes de aterrizar, el salto lo recuerda (buffer)', () => {
+    expect(
+      puedeSaltar({
+        ...alAire,
+        enSuelo: true,
+        sinSueloDesde: 0,
+        saltarDesde: CONFIG.bufferSalto / 2,
+      }),
+    ).toBe(true);
+  });
+
+  it('pasado el buffer, el salto se olvida', () => {
+    expect(
+      puedeSaltar({
+        ...alAire,
+        enSuelo: true,
+        sinSueloDesde: 0,
+        saltarDesde: CONFIG.bufferSalto + 0.05,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('relojes del salto (S04)', () => {
+  it('un salto gasta el coyote: no hay doble salto en el aire', () => {
+    const relojes = siguientesRelojes(
+      { enSuelo: false, saltando: true, sinSueloDesde: 0.05, saltarDesde: 0 },
+      true,
+      paso,
+    );
+    expect(relojes.sinSueloDesde).toBe(Number.POSITIVE_INFINITY);
+    // Y con el coyote agotado, volver a pulsar no resucita.
+    const momento: MomentoSalto = {
+      enSuelo: false,
+      saltando: true,
+      sinSueloDesde: relojes.sinSueloDesde,
+      saltarDesde: 0,
+    };
+    expect(puedeSaltar(momento)).toBe(false);
+  });
+
+  it('al pisar suelo el coyote vuelve a cero', () => {
+    const relojes = siguientesRelojes(
+      { ...alAire, enSuelo: true, sinSueloDesde: 0.4 },
+      false,
+      paso,
+    );
+    expect(relojes.sinSueloDesde).toBe(0);
+  });
+
+  it('en el aire el contador de sin-suelo crece', () => {
+    const relojes = siguientesRelojes(
+      { ...alAire, sinSueloDesde: 0.4 },
+      false,
+      paso,
+    );
+    expect(relojes.sinSueloDesde).toBeCloseTo(0.4 + paso, 10);
+  });
+
+  it('pulsar resetea el buffer; soltar lo hace correr', () => {
+    const pulsando = siguientesRelojes(
+      { ...alAire, saltando: true, saltarDesde: 0.5 },
+      false,
+      paso,
+    );
+    expect(pulsando.saltarDesde).toBe(0);
+    const suelto = siguientesRelojes(
+      { ...alAire, saltando: false, saltarDesde: 0.5 },
+      false,
+      paso,
+    );
+    expect(suelto.saltarDesde).toBeCloseTo(0.5 + paso, 10);
+  });
+});
+
+describe('aceleración a la que se llega (S04)', () => {
+  it('con la aceleración de una losa resbaladiza se llega más despacio', () => {
+    const normal = siguienteVelocidad(
+      { x: 0, y: 0, z: 0 },
+      adelante,
+      0,
+      true,
+      paso,
+    );
+    const resbaladiza = siguienteVelocidad(
+      { x: 0, y: 0, z: 0 },
+      adelante,
+      0,
+      true,
+      paso,
+      false,
+      CONFIG.aceleracionResbaladiza,
+    );
+    expect(resbaladiza.z).toBeLessThan(normal.z);
+    expect(resbaladiza.z).toBeCloseTo(CONFIG.aceleracionResbaladiza * paso, 10);
   });
 });

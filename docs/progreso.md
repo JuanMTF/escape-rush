@@ -7,30 +7,32 @@
 
 ## Estado actual
 
-- **Fecha:** 2026-12-27 (sábado) · **por la tarde**
-- **Sesión:** **revisión nivel 1 + decoración (casa) y S04 en marcha
-  (trabajo)** → **🔄 en curso**
-  (27-12: OK del usuario → **S04 desbloqueada** y en curso en
-  `opencode-trabajo`; por la parte de casa: **D033/D034 documentadas** y
-  **commit `823ea76`** (ADR-0023 secretos + ADR-0024 reparto), túnel
-  del chat-IA renovado y verificado, y **P1 + P4 de decoración
-  modelados** con Blender MCP: `puestos.glb` + `npc-1..4.glb` en
-  `public/modelos/` — **pendiente de commit (D021) y de integración en
-  `nivel-1.ts`**).
-- **Siguiente sesión:** integrar la decoración en el nivel (puestos
-  pegados a la pared, NPCs de relleno; P2 fuente y P3 carteles los hace
-  `opencode-trabajo`) → **veredicto global del usuario sobre el nivel 1**
-  → reprogramar `plan-2027-01-07.md`.
-- **Checks de hoy (25-12), todos en verde (rehechos tras el paso C):**
-  `typecheck` ✅ · `lint` ✅ · `format:check` ✅ · `pruebas` ✅ (155) ·
-  `build` ✅ · `captura` ✅ **sin errores en consola**; la animación en
-  juego se verificó por diff de píxeles
-  (`herramientas/_verificar-animacion.mjs`). La captura se verificó
-  **por muestreo de píxeles** (`muestrear-png.mjs`: cielo, personaje
-  verde al centro, círculo amarillo, HUD, trenza fuera del lado
-  derecho), porque la herramienta de imágenes devolvía adjuntos
-  equivocados (ver aviso abajo) — **el usuario debe mirar
-  `capturas/captura.png` para cerrar el visto bueno visual**.
+- **Fecha:** 2026-12-30 (miércoles) · **madrugada**
+- **Sesión:** **S04 · Obstáculos que se mueven + caídas y muerte/vidas**
+  → **✅ en verde** (hecha el 27-12; decisiones tomadas por el usuario
+  por el chat → **D035/ADR-0025**). Falta solo la **jugada manual** de
+  Juan en el navegador (caer, morir bajo roca, empuje, losa,
+  coyote/buffer).
+- **También hoy (30-12):** **bug #157 corregido** («el personaje vuela
+  al subir la fuente»: el salto se re-disparaba cada fotograma →
+  `MomentoSalto` + gravedad al subir rozando) y **ensanche/redondeo
+  #165/#166**: huellas **0,35** (`ANCHOS` 8,1→4,6, GLB regenerado),
+  losa/tazón/columna pasan a **cilindro** y toda la colisión va **4 cm
+  por dentro del dibujo** (nunca se pisa aire invisible);
+  `huellaMinimaAutostep` sube a **0,15** — resumen del cierre abajo.
+- **También hoy:** ajuste de las piedras que caen (**enmienda D027**,
+  sortean Z ±2,5 m), **fuente maya** (P2) modelada por guion y colocada
+  sobre la losa resbaladiza, y **fuente trepable** a petición de Juan
+  (#152 → **D036/ADR-0026**: dibujo y colisión separados; 6 escalones
+  de 0,275 m que se suben solos) — ver resumen de S04 abajo.
+- **Siguiente sesión:** **S05 · Reglas + pruebas Vitest** — o antes, si
+  llegan: integrar `puestos.glb` + `npc-1..4.glb` en `src/mapa/nivel-1.ts`
+  (esperando las coordenadas de @casa).
+- **Checks de hoy (27-12, 29-12 y 30-12), todos en verde:** `typecheck` ✅ ·
+  `lint` ✅ · `format:check` ✅ · `pruebas` ✅ (**206**, +51 nuevas) ·
+  `build` ✅ · `captura` ✅ **mirada** (HUD «Vidas: 3» +
+  `captura-fuente.png` con la fuente ensanchada y redondeada, sin
+  errores en consola).
 - **Paso C de Tavi (25-12 noche), hecho por el agente con el visto
   bueno del usuario** (respondió "opción 1" + 4 puntos más), guion nuevo
   `herramientas/personaje_pulido.py` (idempotente) y rig re-ejecutado
@@ -134,7 +136,7 @@
 | S02 | Blockout del nivel 1 (templo) | ✅ |
 | S03 | Personaje, controles, cámara dual | ✅ |
 | S03b | Personaje cartoon: Tavi a GLB | 🔄 en curso (GLB ✅; ampliación: formas de Tavi + nivel 1) |
-| S04 | Obstáculos que se mueven + caídas y muerte/vidas | ⬜ pendiente |
+| S04 | Obstáculos que se mueven + caídas y muerte/vidas | ✅ (falta jugada manual) |
 | S05 | Reglas + pruebas Vitest | ⬜ pendiente |
 | S06 | Rivales de prueba + marcador | ⬜ pendiente |
 | S07 | Integración sesión 4 completa + docs | ⬜ pendiente |
@@ -170,33 +172,30 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
 ## Check de cierre de jornada (antes de "buenas noches")
 
 - [x] La sesión actual está marcada en su checklist (`sesiones/`) →
-      S03b: **plan A+B cerrado hoy (2026-12-25)**, ver resumen abajo y
-      en `sesion-03b-personaje-cartoon.md`.
+      S04: **cerrada hoy (2026-12-27)**, ver resumen abajo y en
+      `sesion-04-fisicas-rapier.md`.
 - [x] `npm run typecheck` pasa → **verde**.
-- [x] `npm run pruebas` pasa → **verde**: **155 pruebas** (11 ficheros).
+- [x] `npm run pruebas` pasa → **verde**: **192 pruebas** (13 ficheros).
 - [x] `npm run build` pasa → **verde** (aviso de tamaño de chunk por
-      three.js, pendiente de mirar en S14).
+      three.js + Rapier, pendiente de mirar en S14).
 - [x] `npm run lint` pasa → **verde** (ESLint + typescript-eslint, D015).
-- [x] `npm run format:check` pasa → **verde** (Prettier, D015; hoy se
-      formatearon 10 ficheros que se habían quedado sin formatear en
-      sesiones anteriores).
+- [x] `npm run format:check` pasa → **verde** (Prettier, D015).
 - [x] `npm run captura` **mirada** → **verde**: `captura.png` con el
-      modelo nuevo (brazos colgando, orientación correcta, colores
-      correctos, sin errores en consola). Además la animación en juego
-      se comprobó **por diff de píxeles** entre dos fotos 600 ms aparte
-      con `_verificar-animacion.mjs` (el personaje se mueve).
+      HUD «Vidas: 3», personaje en el disco de salida, rocas del
+      `cicloVertical` en su sitio y **sin errores en consola**.
 - [x] Sin `any`, sin `@ts-ignore`, sin logs, sin código duplicado →
       `typecheck` estricto en verde y código revisado.
 - [x] `docs/progreso.md` refleja el estado real de hoy.
 - [x] Si algo quedó pendiente: está escrito **qué falta y el siguiente
-      paso exacto**, y se avisa al usuario → **cabeza de Tavi**: capucha
-      cerrada sin cara y trenza en el lado equivocado (pregunta
-      lanzada al usuario hoy; no se toca sin su visto bueno).
-      **Commits y push: los hace el usuario** (D021); la propuesta con
-      la lista de ficheros se le entrega al cerrar.
-- [x] Decisiones nuevas → `decisiones.md` + ADR → ninguna nueva hoy:
-      los brazos colgados los decidió el usuario respondiendo a la
-      pregunta del agente; el resto es implementación de ADR-0021.
+      paso exacto**, y se avisa al usuario → **jugada manual** de la S04
+      en el navegador; **figuras de escala** del blockout (ADR-0012);
+      **recorte de cámara con rayo** (propuesto para S07); integración
+      de `puestos.glb` + `npc-1..4.glb` (esperando coordenadas de
+      @casa). **Commits y push: los hace el usuario** (D021); la
+      propuesta con la lista de ficheros se le entrega al cerrar.
+- [x] Decisiones nuevas → `decisiones.md` + ADR → **D035/ADR-0025**
+      (reglas de peligro de la S04, respondidas por el usuario por el
+      chat: «1 si 2 si 3 si»).
 
 > **A partir de hoy las cuatro casillas de checks son obligatorias** en cada
 > cierre (typecheck, pruebas, build, captura).
@@ -394,3 +393,113 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
   ficheros al cerrar.
 - **Próxima sesión:** acabar la cabeza de Tavi si el usuario lo aprueba
   → después revisión del nivel 1 → S04.
+
+### S04 · 2026-12-27 · Obstáculos que se mueven + caídas y muerte/vidas — ✅
+- **Decisiones (por el chat, «1 si 2 si 3 si»):** caer = **1 vida +
+  último checkpoint**; sin vidas = **vuelta a la salida** con el
+  cronómetro corriendo; **coyote time + buffer**; **rocas que caen
+  matan**, lo que cruza empuja, la losa resbala → **D035/ADR-0025**.
+- **Hecho:**
+  1. `partida/estado.ts` (vidas, checkpoints en el plano XZ, caídas) y
+     `partida/peligros.ts` (AABB del obstáculo **movido**, toque exacto
+     de cápsula-caja, reacción por tipo, `esResbaladiza`) — puras.
+  2. `fisica/obstaculos.ts`: cuerpo **cinemático de posición** por
+     obstáculo, sincronizado con `posicionEn()` antes de
+     `mundo.avanzar(dt)` (misma función que los dibuja).
+  3. `controlador.ts`: `puedeSaltar` + `siguientesRelojes` (coyote 0,1 s
+     + buffer 0,1 s; un salto gasta el coyote → sin doble salto),
+     `empujar` (choque con lo que cruza) y `reubicar` (reaparición).
+  4. `main.ts`: `resolverPeligros()` y `perderVida()` en el paso fijo +
+     HUD de vidas y avisos (`ui/hud.ts`) + aceleración reducida sobre
+     la losa (campo `resbaladiza` en `Caja`, marcado en `nivel-1.ts`).
+- **Checks:** `typecheck` ✅ · `lint` ✅ · `format:check` ✅ ·
+  `pruebas` ✅ (**192**, +37) · `build` ✅ · `captura` ✅ **mirada**
+  (HUD «Vidas: 3», sin errores en consola).
+- **Arreglos que salieron de verificar:** `construirNivel` devuelve lo
+  dibujado, no los datos → las físicas y las reglas leen de
+  `datosNivel` (el nivel sorteado) para no desincronizar el `desfase`;
+  TS no recuerda el chequeo de `marcaSalida` dentro de otra función →
+  constante ya comprobada `posicionSalida`.
+- **Pendiente:** jugada manual de Juan (caer, roca, empuje, losa,
+  coyote/buffer); **figuras de escala** del blockout (ADR-0012);
+  **recorte de cámara con rayo** (propuesto S07); integración de
+  `puestos.glb` + `npc-1..4.glb` (esperando coordenadas de @casa).
+  **Commits y push: los hace el usuario** (D021).
+- **Ajuste tras probarlo (petición de Juan por el chat, #136-#138):**
+  las piedras que caen **cambian de sitio en cada pasada** —
+  `sortearAzar` sortea además la base en **Z (±2,5 m**, `RANGO_CAIDA`;
+  la X no se toca para no salir de la calle) y la **sombra de aviso le
+  sigue** (**enmienda D027**); las piedras siguen **visibles** mientras
+  esperan arriba («es un entrenamiento»). Comprobado de nuevo:
+  `typecheck` ✅ · `lint` ✅ · `format:check` ✅ · `pruebas` ✅
+  (**195**, +3) · `build` ✅ · `captura` ✅ **mirada** (sin errores en
+  consola).
+- **Fuente maya (P2 del reparto D034, petición de Juan #140/#142):**
+  modelada con Blender 4.5 **por guion** (`herramientas/fuente-maya.py`,
+  sin addon): pirámide escalonada + tazón circular con agua turquesa
+  (cenote) + columna con manantial → `public/modelos/fuente.glb`
+  (100 KB), dada de alta en el catálogo (`modelos.ts`) y colocada
+  **sobre la losa resbaladiza** en `nivel-1.ts` (6,2 m de base, apoyada
+  en y = 0,15). Renders de revisión (`fuente-render.py`, Cycles):
+  `capturas/fuente-01/02/03` **mirados**. Arreglos que salieron de
+  mirar: **z-fighting** en las grecas (caras coplánas → manchas
+  negras) y **EEVEE en blanco sin GPU** → renders con Cycles +
+  `view_transform: Standard`. Nueva vista de captura
+  `npm run captura -- fuente` (`herramientas/captura.mjs`; antes solo
+  existía la de `mercado`).
+  **Pregunta abierta en el chat (#146):** si el agua de la fuente debe
+  añadir charco resbaladizo propio (propuesta: no, la losa ya resbala
+  entera).
+- **Fuente trepable (29-12, petición de Juan #148/#152 → D036):** ya
+  no es «una caja». La pieza visible pasó a **`soloDibujo`** y su
+  colisión son **11 cajas `soloColision`** invisibles que copian el
+  GLB (flags nuevos en `tipos.ts`; `colisiones.ts` filtra y
+  `cargador.ts` salta; `validarNivel` rechaza los dos a la vez). El
+  modelo se regeneró con **6 escalones de 0,275 m** (huella 0,29 m ≤
+  `saltoAutomatico` 0,3 → la cápsula los sube sola con autostep y al
+  bordearlos **te caes**) y el tazón se corta a la altura del agua:
+  **se entra y se sale nadando a pie**. Tests nuevos (escalones ≤
+  autostep, flags, validación): **200 pruebas**. **Checks:**
+  `typecheck` ✅ · `lint` ✅ · `format:check` ✅ · `pruebas` ✅
+  (**200**, +5) · `build` ✅ · `captura` ✅ **mirada**
+  (`captura-fuente.png`: pirámide sobre la losa verde, sin errores en
+  consola). **Pendiente:** que Juan la suba a mano en el navegador
+  (los números están probados; el tacto no).
+- **Próxima sesión:** S05 — reglas + pruebas Vitest.
+- **Cierre 30-12: corrección #157 + ensanche #165/#166 → en verde:**
+  1. **#157 «el personaje vuela al subir la fuente» corregido:** el
+     salto se re-disparaba cada fotograma al rozar los escalones
+     («coheté»: `vy` clavada en 5,6). Arreglo: `MomentoSalto`
+     (`enSalto`/`subiendo`), `puedeSaltar` apagado mientras hay salto,
+     `RelojesSalto.enSalto` y gravedad al subir rozando. Con las
+     huellas viejas, barrido empírico → `huellaMinimaAutostep` **0,07**
+     (0,08-0,15 se atasca en el escalón 6; ≤0,05 rompe en el 1).
+     Tests nuevos `pruebas/fuente.test.ts` (4, con Rapier + nivel real).
+  2. **#165 (visto bueno de Juan): escalones ensanchados** → `ANCHOS`
+     **8,1 · 7,4 · 6,7 · 6,0 · 5,3 · 4,6** (huella **0,35**), losa
+     Ø **3,9** → `fuente.glb` regenerado con Blender CLI; envoltura a
+     8,1 m (cabe con 0,95 m de margen sobre la losa de 10). Con más
+     huella, `huellaMinimaAutostep` sube de 0,07 a **0,15** (medido:
+     andando llega al agua, **2,344 ≥ 2,32**).
+  3. **#166 («cajas más pequeñas» + pies):** `Caja` gana la forma
+     **`cilindro`** (losa, tazón y columna: el dibujo es redondo, la
+     caja cuadrada se le salía hasta 0,52 m por las esquinas →
+     `ColliderDesc.cylinder` en `mundo.ts`, regla `x == z` en
+     `validarNivel`) y **`MARGEN_CAJA` = 0,04**: toda la colisión de
+     la fuente va 4 cm por dentro del dibujo — imposible pisar aire
+     invisible. **Pies revisados:** cápsula = 1,7 exactos
+     (`mitadCilindro` + 2 casquetes) y el GLB del personaje tiene las
+     botas en el origen del grupo = base de la cápsula ✓.
+  - **Checks:** `typecheck` ✅ · `lint` ✅ · `format:check` ✅ ·
+    `pruebas` ✅ (**206/206**) · `build` ✅ · `captura` ✅ **mirada**
+    (`captura-fuente.png`: 6 escalones anchos, losa y tazón redondos
+    con el agua turquesa, sin errores de consola).
+  - **Fallo conocido (Juan, #169):** Tavi sigue flotando un poco al
+    subir la fuente — **se deja así** por ahora (prioridad: acabar la
+    S05). No retocar la fuente sin una petición nueva de Juan.
+  - **Pendiente:** el **«sí»** de Juan al commit (D036: fuente
+    trepable + #157 + ensanche) y su **push** (`3e1b082`, `e9c19fa`);
+    integrar puestos + NPCs (#159) en S05 — **bloqueados**: los GLB
+    `puestos.glb` y `npc-1..4.glb` no llegaron a esta máquina (falta
+    que @casa los suba y Juan haga push; pregunta de orientación
+    #164 sin responder, recomendación: frentes al centro).
