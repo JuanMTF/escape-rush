@@ -359,6 +359,31 @@ function posicionPuesto(indice: number): { x: number; z: number } {
   return { x: indice < 3 ? -13 : 13, z: -30 + (indice % 3) * 6 };
 }
 
+/**
+ * Medidas de `puestos.glb` (P1, medidas por @casa en Blender): la
+ * colisión de cada puesto es esta envoltura EXACTA, igual que el dibujo.
+ * Con medidas mayores aparece aire invisible (#166); con menores, el
+ * jugador se comería el toldo.
+ */
+const PUESTO = { ancho: 2.275, alto: 2.275, fondo: 1.15 } as const;
+
+/**
+ * Los 4 NPCs de relleno (P4): fichero, posición en planta y giro. Las
+ * coordenadas las midió @casa sobre el terreno con Blender (#159) y el
+ * giro apunta al sitio al que mira cada uno (puestos, entrada...).
+ */
+const NPCS_MERCADO: {
+  modelo: IdModelo;
+  x: number;
+  z: number;
+  rot: number;
+}[] = [
+  { modelo: 'npc-1', x: -10.3, z: -24, rot: -Math.PI / 2 },
+  { modelo: 'npc-2', x: 10.3, z: -18, rot: Math.PI / 2 },
+  { modelo: 'npc-3', x: -3, z: -26, rot: 0 },
+  { modelo: 'npc-4', x: 6, z: -14, rot: 0 },
+];
+
 /* ─────────────────────── Fuente maya: colisión ──────────────────────── */
 
 /**
@@ -541,70 +566,57 @@ const ESTRUCTURA: Caja[] = [
     'piedra-roja',
   ),
 
-  // Puestos del mercado: 3 a cada lado de la plaza (D017). Las piezas se
-  // tocan de verdad: el respaldo está en el borde trasero del mostrador y
-  // el toldo se apoya en él y en dos postes delanteros (antes flotaba).
+  // Puestos del mercado: 3 a cada lado de la plaza (D017). El blockout
+  // de 24 cajas (mostrador, respaldo, toldo y postes) se sustituye por el
+  // GLB real (P1 + P4, reparto D034; medidas y posiciones medidas por
+  // @casa con Blender, #159): la colisión es la envoltura EXACTA del
+  // modelo, ni gorda (aire invisible por las esquinas, #166) ni floja.
+  // La rotación ±π/2 deja la cara de los postes y el tablón mirando al
+  // centro de la plaza; al girar el dibujo, el fondo (1,15) cae en X y
+  // el ancho (2,275) en Z — así la caja, que no gira, sigue midiendo lo
+  // que el ojo ve. Si se cambia a rotY = 0 hay que permutar esos dos.
   ...fila(6, (i) => {
     const { x, z } = posicionPuesto(i);
-    return caja(
-      `puesto-${i}-mostrador`,
-      5,
-      1.2,
-      2.5,
-      x,
-      0.6,
-      z,
-      PALETA.madera,
-      'Puesto del mercado',
+    return modelar(
+      caja(
+        `puesto-${i}`,
+        PUESTO.fondo,
+        PUESTO.alto,
+        PUESTO.ancho,
+        x,
+        PUESTO.alto / 2,
+        z,
+        PALETA.madera,
+        'Puesto del mercado (GLB: mostrador, tablón y toldo)',
+      ),
+      'puesto',
+      i < 3 ? Math.PI / 2 : -Math.PI / 2,
     );
   }),
-  ...fila(6, (i) => {
-    const { x, z } = posicionPuesto(i);
-    return caja(
-      `puesto-${i}-respaldo`,
-      5,
-      1.25,
-      0.3,
-      x,
-      1.825,
-      z + 1.1,
-      PALETA.madera,
-      'Respaldo del puesto (borde trasero)',
-    );
-  }),
-  ...fila(6, (i) => {
-    const { x, z } = posicionPuesto(i);
-    return caja(
-      `puesto-${i}-toldo`,
-      5.5,
-      0.3,
-      // 2,6 y no 3,2: con más fondo los toldos invadían el hueco donde
-      // están las tiendas del muro y tapaban la puerta de la juguetería
-      // (revisión del usuario, 2026-12-22).
-      2.6,
-      x,
-      2.6,
-      z,
-      PALETA.tela,
-      'Toldo del puesto',
-    );
-  }),
-  ...fila(12, (i) => {
-    const indice = Math.floor(i / 2);
-    const { x, z } = posicionPuesto(indice);
-    const lateral = i % 2 === 0 ? -2.35 : 2.35;
-    return caja(
-      `puesto-${indice}-poste-${i % 2}`,
-      0.2,
-      1.25,
-      0.2,
-      x + lateral,
-      1.825,
-      z - 1.1,
-      PALETA.madera,
-      'Poste delantero del toldo',
-    );
-  }),
+
+  // NPCs de relleno del mercado (P4, #159): 4 figuras de 1,70 m en las
+  // posiciones que midió @casa — ninguna toca muro, pilón, arbusto,
+  // barril, árbol ni figura de escala. Son `soloDibujo`: decoración pura
+  // sin colisión, una caja detrás sería un obstáculo invisible que el
+  // jugador no vería chocar.
+  ...NPCS_MERCADO.map((npc, i) => ({
+    ...modelar(
+      caja(
+        `npc-${i + 1}`,
+        0.65,
+        1.7,
+        0.28,
+        npc.x,
+        0.85,
+        npc.z,
+        PALETA.madera,
+        'NPC de relleno del mercado (solo dibujo)',
+      ),
+      npc.modelo,
+      npc.rot,
+    ),
+    soloDibujo: true,
+  })),
 
   // ropa tendida que tira al pasar (U4, tramo 1). Altura de pecho para un
   // jugador de 1,7 m: o se esquiva por el carril de la derecha (≈4 m, de

@@ -39,6 +39,17 @@ export const MODELOS = {
    * sino de `herramientas/fuente-maya.py` (se creó sola, 2026-12-27).
    */
   fuente: { archivo: 'fuente.glb' },
+  /**
+   * Puesto del mercado con toldo rayado (P1, reparto D034, modelado en
+   * casa): mostrador, respaldo, tablón, frutas y toldo en una sola pieza
+   * de 2,275 × 2,275 × 1,15 m. Tampoco sale de `modelos.py`.
+   */
+  puesto: { archivo: 'puestos.glb' },
+  /** NPCs de relleno del mercado (P4): figuras de 1,70 m, solo dibujo. */
+  'npc-1': { archivo: 'npc-1.glb' },
+  'npc-2': { archivo: 'npc-2.glb' },
+  'npc-3': { archivo: 'npc-3.glb' },
+  'npc-4': { archivo: 'npc-4.glb' },
 } as const;
 
 /** Identificador de modelo válido (lo que va en `Caja.modelo`). */

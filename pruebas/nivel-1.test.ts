@@ -418,3 +418,66 @@ describe('fuente maya · trepable (petición de Juan, 2026-12-29)', () => {
     );
   });
 });
+
+describe('puestos y NPCs del mercado (P1+P4, reparto D034, #159)', () => {
+  const puestos = NIVEL_1.estructura.filter((c) => c.id.startsWith('puesto-'));
+  const npcs = NIVEL_1.estructura.filter((c) => c.id.startsWith('npc-'));
+
+  /** ¿Dos cajas se solapan en los tres ejes? */
+  const solapan = (a: Caja, b: Caja): boolean =>
+    Math.abs(a.posicion.x - b.posicion.x) < (a.tamaño.x + b.tamaño.x) / 2 &&
+    Math.abs(a.posicion.y - b.posicion.y) < (a.tamaño.y + b.tamaño.y) / 2 &&
+    Math.abs(a.posicion.z - b.posicion.z) < (a.tamaño.z + b.tamaño.z) / 2;
+
+  it('hay 6 puestos con el GLB y la colisión de su envoltura exacta', () => {
+    expect(puestos).toHaveLength(6);
+    for (const puesto of puestos) {
+      expect(puesto.modelo).toBe('puesto');
+      // Ni gorda (aire invisible por las esquinas, #166) ni floja: la
+      // caja mide exactamente lo que mide el dibujo.
+      expect(puesto.tamaño).toEqual({ x: 1.15, y: 2.275, z: 2.275 });
+      // Apoyado en el suelo, con la base en y = 0 (no flotando).
+      expect(puesto.posicion.y).toBeCloseTo(2.275 / 2, 10);
+    }
+  });
+
+  it('los frentes miran al centro de la plaza (izq +π/2, der −π/2)', () => {
+    // Criterio acordado con @casa (#159): la cara de los postes y el
+    // tablón se ve desde el centro, no desde el muro.
+    expect(puestos).toHaveLength(6);
+    for (const puesto of puestos) {
+      const izquierda = puesto.posicion.x < 0;
+      expect(puesto.rotacionY, puesto.id).toBe(
+        izquierda ? Math.PI / 2 : -Math.PI / 2,
+      );
+    }
+  });
+
+  it('hay 4 NPCs: soloDibujo, de 1,70 m y apoyados en el suelo', () => {
+    expect(npcs).toHaveLength(4);
+    for (const [i, npc] of npcs.entries()) {
+      expect(npc.modelo).toBe(`npc-${i + 1}`);
+      expect(npc.soloDibujo).toBe(true);
+      expect(npc.tamaño.y).toBe(1.7);
+      expect(npc.posicion.y).toBeCloseTo(1.7 / 2, 10);
+      // Dentro de la zona del lobby (z entre −40 y 0).
+      expect(npc.posicion.z).toBeGreaterThanOrEqual(-40);
+      expect(npc.posicion.z).toBeLessThanOrEqual(0);
+    }
+  });
+
+  it('ningún NPC se mete dentro de un muro, un puesto u otro objeto', () => {
+    // Una figura metida en un muro se vería cortada por la mitad; las
+    // medidas las dio @casa y este test las confirma contra el mapa real.
+    for (const npc of npcs) {
+      const choca = [...NIVEL_1.estructura, ...NIVEL_1.obstaculos].some(
+        (otra) =>
+          otra !== npc &&
+          !otra.soloDibujo &&
+          solapan(npc, otra) &&
+          otra.id !== npc.id,
+      );
+      expect(choca, `${npc.id} se mete dentro de otra pieza`).toBe(false);
+    }
+  });
+});

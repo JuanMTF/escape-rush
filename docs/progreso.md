@@ -25,14 +25,17 @@
   sobre la losa resbaladiza, y **fuente trepable** a petición de Juan
   (#152 → **D036/ADR-0026**: dibujo y colisión separados; 6 escalones
   de 0,275 m que se suben solos) — ver resumen de S04 abajo.
-- **Siguiente sesión:** **S05 · Reglas + pruebas Vitest** — o antes, si
-  llegan: integrar `puestos.glb` + `npc-1..4.glb` en `src/mapa/nivel-1.ts`
-  (esperando las coordenadas de @casa).
+- **También hoy (30-12):** **puestos + NPCs colocados (#159)**: las
+  24 cajas del blockout pasan a **6 `puestos.glb`** (colisión = envoltura
+  exacta 1,15 × 2,275 × 2,275, frentes al centro de la plaza) + **4
+  `npc-1..4.glb`** en `soloDibujo` con las coordenadas que midió @casa;
+  4 tests nuevos (210 en total). Ver cierre abajo.
+- **Siguiente sesión:** **S05 · Reglas + pruebas Vitest**.
 - **Checks de hoy (27-12, 29-12 y 30-12), todos en verde:** `typecheck` ✅ ·
-  `lint` ✅ · `format:check` ✅ · `pruebas` ✅ (**206**, +51 nuevas) ·
-  `build` ✅ · `captura` ✅ **mirada** (HUD «Vidas: 3» +
-  `captura-fuente.png` con la fuente ensanchada y redondeada, sin
-  errores en consola).
+  `lint` ✅ · `format:check` ✅ · `pruebas` ✅ (**210**, +55 nuevas) ·
+  `build` ✅ · `captura` ✅ **mirada** (HUD «Vidas: 3», `captura-mercado.png`
+  con los 6 puestos nuevos y `captura-npcs.png` con los 4 NPCs en la
+  plaza, sin errores en consola).
 - **Paso C de Tavi (25-12 noche), hecho por el agente con el visto
   bueno del usuario** (respondió "opción 1" + 4 puntos más), guion nuevo
   `herramientas/personaje_pulido.py` (idempotente) y rig re-ejecutado
@@ -497,9 +500,33 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
   - **Fallo conocido (Juan, #169):** Tavi sigue flotando un poco al
     subir la fuente — **se deja así** por ahora (prioridad: acabar la
     S05). No retocar la fuente sin una petición nueva de Juan.
-  - **Pendiente:** el **«sí»** de Juan al commit (D036: fuente
-    trepable + #157 + ensanche) y su **push** (`3e1b082`, `e9c19fa`);
-    integrar puestos + NPCs (#159) en S05 — **bloqueados**: los GLB
-    `puestos.glb` y `npc-1..4.glb` no llegaron a esta máquina (falta
-    que @casa los suba y Juan haga push; pregunta de orientación
-    #164 sin responder, recomendación: frentes al centro).
+- **Cierre 30-12 (tarde): puestos + NPCs del mercado (#159) → en verde:**
+  1. **Sincronización:** tras los conflictos de git de casa y trabajo
+     (`limpiar*.mjs`, `obj-a-glb.mjs`), los 5 GLB de @casa llegaron a
+     `origin/main` (`5ea685c`) y se hicieron `pull` aquí sin perder nada.
+  2. **6 puestos** sustituyen a las 24 cajas del blockout (D017): el
+     GLB `puestos.glb` (20 piezas) se dibuja con `modelar(...)` y su
+     colisión es la **envoltura exacta** 1,15 × 2,275 × 2,275 (constante
+     `PUESTO`; ni gorda —aire invisible, #166— ni floja). **Frentes al
+     centro** (izq +π/2, der −π/2, criterio de @casa en #159): al girar
+     el dibujo, el fondo cae en X y el ancho en Z, así la caja (que no
+     gira) sigue midiendo lo que se ve.
+  3. **4 NPCs** (`npc-1..4.glb`, 1,70 m) con las coordenadas medidas
+     por @casa: `soloDibujo` puro — decoración sin colisión (una caja
+     detrás sería un obstáculo invisible). Ninguno toca muro, puesto,
+     pilón, arbusto, barril ni figura de escala (test nuevo).
+  4. **Tests:** describe nuevo «puestos y NPCs» (4 pruebas: envoltura
+     exacta, orientación, flags de los NPCs y no-solape) → **210**.
+     El de «tiendas tapadas» sigue en verde (el fondo del puesto baja
+     de 2,6 a 2,275: menos solape, no más).
+  - **Checks:** `typecheck` ✅ · `lint` ✅ · `format:check` ✅ ·
+    `pruebas` ✅ (**210/210**) · `build` ✅ · `captura` ✅ **mirada**
+    (`captura-mercado.png`: 6 puestos con toldo rayado y mercancía, la
+    juguetería despejada entre puesto y puesto; `captura-npcs.png`:
+    los 4 NPCs de pie en la plaza; sin errores de consola).
+- **Pendientes:** el **«sí»** de Juan al commit (D036 + #157 + ensanche
+  + #159, ~25 ficheros — el push de casa ya está hecho: `5ea685c`);
+  `progreso-casa.md` (lo que @casa escribió en progreso.md, que Juan
+  iba a adjuntar); respuesta a la orientación #164 (implementada «frentes
+  al centro»; cambiarla al criterio blockout son 2 números: la rotación
+  y permutar `PUESTO.ancho/fondo`).
