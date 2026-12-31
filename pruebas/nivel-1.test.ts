@@ -453,11 +453,14 @@ describe('puestos y NPCs del mercado (P1+P4, reparto D034, #159)', () => {
     }
   });
 
-  it('hay 4 NPCs: soloDibujo, de 1,70 m y apoyados en el suelo', () => {
+  it('hay 4 NPCs: con colisión, de 1,70 m y apoyados en el suelo', () => {
     expect(npcs).toHaveLength(4);
     for (const [i, npc] of npcs.entries()) {
       expect(npc.modelo).toBe(`npc-${i + 1}`);
-      expect(npc.soloDibujo).toBe(true);
+      // Ya no son `soloDibujo` (Juan, 2026-12-31: «los podemos
+      // atravesar»): la pieza se ve Y choca, con colisión cinemática.
+      expect(npc.soloDibujo).toBeUndefined();
+      expect(npc.soloColision).toBeUndefined();
       expect(npc.tamaño.y).toBe(1.7);
       expect(npc.posicion.y).toBeCloseTo(1.7 / 2, 10);
       // Dentro de la zona del lobby (z entre −40 y 0).
@@ -532,11 +535,14 @@ describe('puestos y NPCs del mercado (P1+P4, reparto D034, #159)', () => {
     }
   });
 
-  it('el paseo no se mezcla con el movimiento ni choca con la colisión', () => {
+  it('el paseo no se mezcla con el movimiento y la pieza se ve y choca', () => {
     for (const npc of npcs) {
       expect(npc.movimiento).toBeUndefined();
+      // Visible (ni soloColision) y sólida (ni soloDibujo): su colisión
+      // cinemática la monta `fisica/npcs.ts` con el estado del paseo.
       expect(npc.soloColision).toBeUndefined();
-      expect(npc.soloDibujo).toBe(true);
+      expect(npc.soloDibujo).toBeUndefined();
+      expect(npc.paseo).toBeDefined();
     }
   });
 });

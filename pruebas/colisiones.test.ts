@@ -46,9 +46,22 @@ describe('colisión de una caja', () => {
 describe('colisiones del nivel 1', () => {
   const colisiones = colisionesEstaticas(NIVEL_1);
 
-  it('cubre el suelo y la estructura, menos lo que es soloDibujo', () => {
-    const chocables = NIVEL_1.estructura.filter((c) => c.soloDibujo !== true);
+  it('cubre el suelo y la estructura, menos lo que es soloDibujo o pasea', () => {
+    // Lo que pasea (NPCs) tampoco va aquí: su colisión es cinemática y
+    // la monta `fisica/npcs.ts` siguiendo el paseo.
+    const chocables = NIVEL_1.estructura.filter(
+      (c) => c.soloDibujo !== true && c.paseo === undefined,
+    );
     expect(colisiones).toHaveLength(NIVEL_1.suelos.length + chocables.length);
+  });
+
+  it('los NPCs no están en las estáticas: choca con ellos npcs.ts', () => {
+    const ids = new Set(colisiones.map((c) => c.id));
+    const npcs = NIVEL_1.estructura.filter((c) => c.paseo !== undefined);
+    expect(npcs).toHaveLength(4);
+    for (const npc of npcs) {
+      expect(ids.has(npc.id), `${npc.id} en colisiones estáticas`).toBe(false);
+    }
   });
 
   it('la fuente: el GLB no choca, sus cajas invisibles sí', () => {

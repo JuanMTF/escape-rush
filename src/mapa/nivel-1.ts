@@ -660,9 +660,11 @@ const ESTRUCTURA: Caja[] = [
 
   // NPCs de relleno del mercado (P4, #159): 4 figuras de 1,70 m en las
   // posiciones que midió @casa — ninguna toca muro, pilón, arbusto,
-  // barril, árbol ni figura de escala. Son `soloDibujo`: decoración pura
-  // sin colisión, una caja detrás sería un obstáculo invisible que el
-  // jugador no vería chocar. Pasean por sus waypoints (P4b).
+  // barril, árbol ni figura de escala. Pasean por sus waypoints (P4b) y
+  // CHOCAN (petición de Juan 2026-12-31: «los NPCs no tienen colisión,
+  // los podemos atraversar»): ya no son `soloDibujo`; su colisión es
+  // cinemática y la mueve `fisica/npcs.ts` con el mismo estado que el
+  // dibujo, así que no se queda clavada en la caja de partida.
   ...NPCS_MERCADO.map((npc, i) => ({
     ...modelar(
       caja(
@@ -674,12 +676,11 @@ const ESTRUCTURA: Caja[] = [
         0.85,
         npc.z,
         PALETA.madera,
-        'NPC de relleno del mercado (solo dibujo)',
+        'NPC de relleno del mercado (pasea y choca)',
       ),
       npc.modelo,
       npc.rot,
     ),
-    soloDibujo: true,
     paseo: { semilla: npc.semilla, waypoints: npc.waypoints },
   })),
 

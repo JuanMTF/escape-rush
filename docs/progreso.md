@@ -565,9 +565,34 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
   con un guion de diagnóstico (Blender) y **mirado** en el juego:
   `captura-sombrero.png` (ala de paja sobre la coronilla) y
   `captura-npcs.png` (los 4 en la plaza). GLB regenerados: npc-1..4.
+- **Cierre 31-12: los NPCs ya tienen colisión («los podemos atravesar»,
+  Juan):** dejaban de chocar por dos razones: eran `soloDibujo` y su
+  colisión tendría que ser cinemática (se mueven). Arreglo en 5 pasos:
+  1. `cargador.ts` expone `paseos` (id + el MISMO `EstadoPaseo` que
+     muta al dibujar): fuente única de posición.
+  2. Nuevo `src/fisica/npcs.ts`: un cuerpo cinemático por NPC (caja
+     0,65 × 1,7 × 0,28) que sigue `estado.x/z` en cada paso fijo —
+     espejo de `obstaculos.ts`.
+  3. `colisiones.ts` excluye las cajas con `paseo` (si no, la estática
+     quedaría clavada en la caja de partida).
+  4. Datos y reglas: los 4 NPCs pierden `soloDibujo` (ahora se ven **y**
+     chocan) y `validacion.ts` exige pieza visible y con colisión para
+     todo `paseo` (ni `soloDibujo` ni `soloColision`, sin `movimiento`).
+  5. `main.ts`: `crearNpcs(...)` + `npcs.sincronizar(nivel.paseos)` en
+     el paso fijo, junto a `obstaculos.sincronizar`.
+  - **Tests:** nuevo `pruebas/npcs.test.ts` con **Rapier de verdad**
+     (2 pruebas: 4 cuerpos en su sitio; tras 20 s de paseo el
+     colisionador sigue al NPC) + ajustes en `colisiones.test.ts`
+     (las estáticas excluyen el paseo) y `nivel-1.test.ts` (los NPCs ya
+     no son `soloDibujo`) → **225**.
+  - **Checks:** `typecheck` ✅ · `lint` ✅ · `format:check` ✅ ·
+    `pruebas` ✅ (**225/225**) · `build` ✅ · `captura` ✅ **mirada**
+    (arranque normal, sin errores de consola; el choque real lo prueba
+    Juan en el navegador).
 - **Pendientes:** el **«sí»** de Juan al commit (D036 + #157 + ensanche
-  + #159 + #181 — la lista de ficheros va por el chat, D021; el push lo
-  hace Juan); `progreso-casa.md` (lo que @casa escribió en progreso.md, que Juan
+  + #159 + #181 + colisión de NPCs — la lista de ficheros va por el chat,
+  D021; el push lo hace Juan; ojo: en el árbol hay un GLB suelto
+  `public/modelos/Isabela-mejorada.glb` que NO es mío y no se incluye); `progreso-casa.md` (lo que @casa escribió en progreso.md, que Juan
   iba a adjuntar); respuesta a la orientación #164 (implementada «frentes
   al centro»; cambiarla al criterio blockout son 2 números: la rotación
   y permutar `PUESTO.ancho/fondo`).

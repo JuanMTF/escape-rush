@@ -29,14 +29,16 @@ export interface ColisionEstatica {
 /**
  * Colisiones de todo lo que no se mueve: suelo, muros, decoración.
  *
- * Las piezas `soloDibujo` (imagen sin colisión propia) se saltan: su
- * colisión la dan otras cajas `soloColision` (ver fuente en `nivel-1.ts`).
+ * Se saltan dos cosas: las piezas `soloDibujo` (imagen sin colisión
+ * propia; ver fuente en `nivel-1.ts`) y las que `pasean` (NPCs): su
+ * colisión es cinemática y la monta `fisica/npcs.ts`, que la sigue
+ * mientras caminan. Dejarla aquí la clavaría en la caja de partida.
  *
  * @param nivel datos del nivel
  */
 export function colisionesEstaticas(nivel: Nivel): ColisionEstatica[] {
   return [...nivel.suelos, ...nivel.estructura]
-    .filter((caja) => caja.soloDibujo !== true)
+    .filter((caja) => caja.soloDibujo !== true && caja.paseo === undefined)
     .map(colisionDe);
 }
 

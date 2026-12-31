@@ -41,6 +41,19 @@ export interface EstadoPaseo {
   caminando: boolean;
 }
 
+/**
+ * Lo que comparten el dibujo y la física de un NPC: su id (el de la
+ * caja) y el MISMO estado que `animar` va avanzando. La colisión lo lee
+ * de aquí en cada paso fijo (`fisica/npcs.ts`), así que el choque y la
+ * imagen salen del mismo sitio y no pueden desincronizarse.
+ */
+export interface PaseoDibujado {
+  /** Id de la caja del NPC (para emparejar cuerpo y estado). */
+  id: string;
+  /** Estado vivo que muta `pasear` en cada fotograma. */
+  estado: EstadoPaseo;
+}
+
 /** Crea el estado inicial: primer destino sorteado y espera de arranque. */
 export function crearPaseo(paseo: Paseo, inicio: Punto3): EstadoPaseo {
   const dado = crearDado(paseo.semilla);

@@ -4,6 +4,7 @@ import { crearEscena } from './escena/escena';
 import { crearModosDeVista } from './escena/modos';
 import { CONFIG } from './config';
 import { crearMundo } from './fisica/mundo';
+import { crearNpcs } from './fisica/npcs';
 import { crearObstaculos } from './fisica/obstaculos';
 import { crearControladorJugador } from './jugador/controlador';
 import { crearEntrada, type Entrada } from './jugador/entrada';
@@ -57,6 +58,11 @@ const mundo = await crearMundo(NIVEL_1);
 // la dicta `trayectorias.ts`, la misma función que `cargador.ts` usa para
 // dibujarlos: choque e imagen no se pueden desincronizar.
 const obstaculos = crearObstaculos(mundo.mundo, datosNivel);
+
+// S04/P4b: un cuerpo cinemático por cada NPC que pasea. Su posición la
+// dicta el MISMO estado de paseo que `cargador.ts` usa para dibujarlo:
+// choque e imagen no se pueden desincronizar (igual que los obstáculos).
+const npcs = crearNpcs(mundo.mundo, datosNivel);
 
 // El jugador empieza sobre el disco de salida: los datos lo traen como
 // marca de tipo 'salida' y ahí están sus pies. Se copia a una constante
@@ -210,6 +216,9 @@ arrancarBucle(
     // Los obstáculos se colocan en su sitio ANTES de dar el paso: la
     // posición sale del mismo reloj que `nivel.animar` usa para dibujarlos.
     obstaculos.sincronizar(tiempoTranscurrido());
+    // Los NPCs se colocan en su sitio con el paseo ya avanzado por
+    // `nivel.animar`: mismos números que los que se dibujan.
+    npcs.sincronizar(nivel.paseos);
     if (!modos.esLibre()) {
       resolverPeligros();
       // La losa mojada resbala: arranca y frena con menos aceleración.

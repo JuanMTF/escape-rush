@@ -4,7 +4,12 @@ import { clone as clonarEsqueleto } from 'three/examples/jsm/utils/SkeletonUtils
 import { CONFIG } from '../config';
 import { crearMarca, OPACIDAD_AVISO } from './marcadores';
 import { MODELOS, type IdModelo } from './modelos';
-import { crearPaseo, pasear, type EstadoPaseo } from './paseo';
+import {
+  crearPaseo,
+  pasear,
+  type EstadoPaseo,
+  type PaseoDibujado,
+} from './paseo';
 import { avisoEn, parpadeoEn, posicionEn, rodaduraEn } from './trayectorias';
 import { TEXTURAS } from './texturas';
 import type { Caja, Movimiento, Nivel, Punto3 } from './tipos';
@@ -24,6 +29,13 @@ export interface NivelDibujado {
    * Se llama una vez por fotograma con el reloj de la lógica.
    */
   animar: (segundos: number) => void;
+  /**
+   * Estados de paseo de los NPCs, con el MISMO objeto que `animar`
+   * muta al dibujarlos. Los lee `fisica/npcs.ts` en cada paso fijo para
+   * colocar sus colisiones: una sola fuente de posición = choque e
+   * imagen siempre juntos.
+   */
+  paseos: readonly PaseoDibujado[];
 }
 
 /**
@@ -439,6 +451,13 @@ export function construirNivel(
   añadir(nivel.estructura);
   añadir(nivel.obstaculos);
 
+  // Emparejar id ↔ estado una sola vez: lo que expone `paseos` es el
+  // MISMO estado que `animar` muta más abajo (no copias).
+  const paseos: PaseoDibujado[] = paseantes.map((paseante) => ({
+    id: paseante.malla.name,
+    estado: paseante.estado,
+  }));
+
   for (const marca of nivel.marcas) {
     const malla = crearMarca(marca);
     grupo.add(malla);
@@ -464,6 +483,7 @@ export function construirNivel(
 
   return {
     grupo,
+    paseos,
     animar: (segundos: number): void => {
       // dt del reloj de la lógica: la primera llamada es 0 (o salta al
       // tiempo que haya) para no arrancar con un pelotón de segundos.

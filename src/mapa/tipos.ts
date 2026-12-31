@@ -133,8 +133,10 @@ export interface Caja {
   movimiento?: Movimiento;
   /**
    * Si existe, la pieza pasea por sus waypoints (NPCs del mercado, #159):
-   * va de uno en uno eligiendo el siguiente con un dado de semilla. Solo
-   * en piezas `soloDibujo` y sin `movimiento` a la vez (lo comprueba
+   * va de uno en uno eligiendo el siguiente con un dado de semilla. La
+   * pieza se ve Y choca: la colisión es cinemática y la mueve
+   * `fisica/npcs.ts` con el mismo estado que el dibujo (ni `soloDibujo`
+   * ni `soloColision`, y sin `movimiento` a la vez; lo comprueba
    * `validacion.ts`).
    */
   paseo?: Paseo;

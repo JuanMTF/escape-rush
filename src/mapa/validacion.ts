@@ -101,16 +101,18 @@ function comprobarCajas(
         `${grupo} "${caja.id}": un cilindro necesita tamaño.x == tamaño.z (${t.x} vs ${t.z})`,
       );
     }
-    // El paseo (NPCs, #159) es decoración que se mueve sola: solo tiene
-    // sentido en una pieza que NO choca (si chocara, el choque seguiría
-    // quedándose en la caja original mientras el dibujo pasea) y nunca
-    // junto a un `movimiento` (dos formas de mover la misma pieza a la
-    // vez: una apaga a la otra).
+    // El paseo (NPCs, #159) es una pieza que se mueve sola: se ve Y
+    // choca (la colisión cinemática la da `fisica/npcs.ts` con el mismo
+    // estado que el dibujo, así que no se queda en la caja original).
+    // Un `soloDibujo` con paseo sería invisible al choque y un
+    // `soloColision` un obstáculo que no se ve; y nunca junto a un
+    // `movimiento` (dos formas de mover la misma pieza a la vez: una
+    // apaga a la otra).
     const paseo = caja.paseo;
     if (paseo !== undefined) {
-      if (caja.soloDibujo !== true) {
+      if (caja.soloDibujo === true || caja.soloColision === true) {
         problemas.push(
-          `${grupo} "${caja.id}": un paseo solo puede ir en una pieza soloDibujo`,
+          `${grupo} "${caja.id}": un paseo necesita una pieza visible y con colisión (ni soloDibujo ni soloColision)`,
         );
       }
       if (caja.movimiento !== undefined) {
