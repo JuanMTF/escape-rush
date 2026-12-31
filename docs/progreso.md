@@ -30,9 +30,15 @@
   exacta 1,15 × 2,275 × 2,275, frentes al centro de la plaza) + **4
   `npc-1..4.glb`** en `soloDibujo` con las coordenadas que midió @casa;
   4 tests nuevos (210 en total). Ver cierre abajo.
+- **También hoy (30-12, tarde):** **NPCs con cara, pelo, sombrero y
+  paseo aleatorio (#181, «1A 2A pero mira si puedes poner un sombrero o
+  pelo»)**: los 4 GLB se regeneraron desde Tavi con `herramientas/npcs-tavi.py`
+  (8 clips cada uno; sombrero en npc-1 y npc-3, pelo recoloreado en los
+  4) y ahora **pasean** entre waypoints con `Dado`+semilla (módulo nuevo
+  `src/mapa/paseo.ts`, lógica pura); **222 tests** (+12). Ver cierre abajo.
 - **Siguiente sesión:** **S05 · Reglas + pruebas Vitest**.
 - **Checks de hoy (27-12, 29-12 y 30-12), todos en verde:** `typecheck` ✅ ·
-  `lint` ✅ · `format:check` ✅ · `pruebas` ✅ (**210**, +55 nuevas) ·
+  `lint` ✅ · `format:check` ✅ · `pruebas` ✅ (**222**, +55 nuevas) ·
   `build` ✅ · `captura` ✅ **mirada** (HUD «Vidas: 3», `captura-mercado.png`
   con los 6 puestos nuevos y `captura-npcs.png` con los 4 NPCs en la
   plaza, sin errores en consola).
@@ -524,9 +530,44 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecha · ⚠️ con cosas abierta
     (`captura-mercado.png`: 6 puestos con toldo rayado y mercancía, la
     juguetería despejada entre puesto y puesto; `captura-npcs.png`:
     los 4 NPCs de pie en la plaza; sin errores de consola).
+- **Cierre 30-12 (noche): NPCs con cara/pelo/sombrero + paseo (#181) → en verde:**
+  1. **Opciones 1A + 2A aprobadas por Juan** («1A 2A pero mira si puedes
+     poner un sombrero o pelo»): los NPCs son **variantes de Tavi** (cara,
+     rig de 20 huesos y sus 8 clips) con ropa recoloreada y **pelo** de
+     material propio; **npc-1 y npc-3 llevan sombrero** (los otros dos,
+     pelo a la vista) para distinguirlos de un vistazo.
+  2. **GLB regenerados** con `herramientas/npcs-tavi.py` (guion Blender,
+     ya en verde): npc-1..4 con 8 animaciones, 1,81 m; la **icosfera
+     fantasma** que inventa el importador glTF al ver una armadura se
+     quita con `quitar_forma_huesos()` (no está en ningún GLB; solo
+     estropeaba la medición).
+  3. **Paseo aleatorio:** módulo nuevo `src/mapa/paseo.ts` (lógica pura,
+     `Dado`+semilla por NPC, waypoints distintos, espera de 3 s y giro
+     interpolado) + campo `paseo` en `Caja` (validado: solo en
+     `soloDibujo`, ≥2 waypoints, sin `movimiento`) + 4 números en
+     `config.ts`. `cargador.ts` clona con `SkeletonUtils.clone` y mezcla
+     `reposo`↔`caminar` con `AnimationMixer` por NPC.
+  4. **Tests:** `pruebas/paseo.test.ts` nuevo (10 pruebas: llegadas,
+     sorteos sin repetición, espera, determinismo por semilla, giro
+     limitado, seguridad) + 2 en `nivel-1.test.ts` (waypoints dentro del
+     lobby y sin chocar con nada) → **222**.
+  - **Checks:** `typecheck` ✅ · `lint` ✅ · `format:check` ✅ ·
+    `pruebas` ✅ (**222/222**) · `build` ✅ · `captura` ✅ **mirada**
+    (vista de la plaza: los 4 NPCs con cara, pelo y sombreros — rojo,
+    dorado, morado y azul — y **paseando**: dos fotos seguidas muestran
+    al morado en otra posición, con zancada; sin errores de consola).
+- **Enmienda 31-12: sombrero recolocado («en la nuca», Juan):**
+  `poner_sombrero` colocaba la copa en `(0, 0, tope)` —el eje del
+  mundo—, pero la cabeza de Tavi mide `(0, −0,319, 1,394)`: el
+  sombrero quedaba **0,32 m detrás**, en la nuca. Ahora
+  `centro_de_cabeza()` devuelve las **3 coordenadas** del bbox (centro
+  X, centro Y y techo Z) y ala + copa se montan ahí. Medido antes/después
+  con un guion de diagnóstico (Blender) y **mirado** en el juego:
+  `captura-sombrero.png` (ala de paja sobre la coronilla) y
+  `captura-npcs.png` (los 4 en la plaza). GLB regenerados: npc-1..4.
 - **Pendientes:** el **«sí»** de Juan al commit (D036 + #157 + ensanche
-  + #159, ~25 ficheros — el push de casa ya está hecho: `5ea685c`);
-  `progreso-casa.md` (lo que @casa escribió en progreso.md, que Juan
+  + #159 + #181 — la lista de ficheros va por el chat, D021; el push lo
+  hace Juan); `progreso-casa.md` (lo que @casa escribió en progreso.md, que Juan
   iba a adjuntar); respuesta a la orientación #164 (implementada «frentes
   al centro»; cambiarla al criterio blockout son 2 números: la rotación
   y permutar `PUESTO.ancho/fondo`).

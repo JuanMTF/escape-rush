@@ -161,15 +161,27 @@ def recolorear_pelo(rgba, indice: int) -> None:
                 hueco.material = copia
 
 
-def techo_de_cabeza() -> float:
-    """Altura máxima de la malla de la cabeza en el reposo (en Z)."""
+def centro_de_cabeza() -> tuple:
+    """Centro en planta (X, Y) y techo (Z) de la cabeza en el reposo.
+
+    La cabeza NO está en el eje del mundo: mide (0, −0,319, 1,394), así
+    que colocar el sombrero en (0, 0, …) lo dejaba en la NUCA (error de
+    Juan, 2026-12-31). Por eso se usan las 3 coordenadas del bbox.
+    """
     cabeza = bpy.data.objects[MALLA_CABEZA]
     cabeza.update_tag()
     puntos = [
         cabeza.matrix_world @ Vector(rincón)
         for rincón in cabeza.bound_box
     ]
-    return max(punto.z for punto in puntos)
+    xs = [punto.x for punto in puntos]
+    ys = [punto.y for punto in puntos]
+    zs = [punto.z for punto in puntos]
+    return (
+        (min(xs) + max(xs)) / 2,
+        (min(ys) + max(ys)) / 2,
+        max(zs),
+    )
 
 
 def ancho_de_cabeza() -> float:
@@ -191,17 +203,21 @@ def poner_sombrero(color, indice: int) -> None:
     sigue a la cabeza en las 8 animaciones sin necesidad de pesarlo a
     mano.
     """
-    tope = techo_de_cabeza()
+    cx, cy, tope = centro_de_cabeza()
     radio = ancho_de_cabeza()
 
     bpy.ops.mesh.primitive_cylinder_add(
-        radius=radio * 1.35, depth=0.02, location=(0, 0, tope - 0.015)
+        radius=radio * 1.35,
+        depth=0.02,
+        location=(cx, cy, tope - 0.015),
     )
     ala = bpy.context.object
     ala.name = f"sombrero-ala-{indice}"
 
     bpy.ops.mesh.primitive_cylinder_add(
-        radius=radio * 0.8, depth=0.13, location=(0, 0, tope + 0.05)
+        radius=radio * 0.8,
+        depth=0.13,
+        location=(cx, cy, tope + 0.05),
     )
     copa = bpy.context.object
     copa.name = f"sombrero-copa-{indice}"
